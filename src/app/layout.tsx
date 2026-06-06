@@ -21,7 +21,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="he" dir="rtl">
-      <body className={`${rubik.variable} font-sans antialiased bg-gray-50 overflow-x-hidden`}>
+      <body className={`${rubik.variable} font-sans antialiased overflow-x-hidden`}>
         <LayoutShell>{children}</LayoutShell>
         <ToastContainer />
       </body>

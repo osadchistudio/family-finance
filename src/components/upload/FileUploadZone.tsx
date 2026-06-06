@@ -168,7 +168,7 @@ export function FileUploadZone() {
     <div className="space-y-6">
       {/* Institution selector */}
       <div>
-        <label className="block text-sm font-medium text-gray-700 mb-2">
+        <label className="mb-2 block text-sm font-medium text-[var(--text-2)]">
           בחר מוסד פיננסי (אופציונלי - יזוהה אוטומטית)
         </label>
         <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
@@ -176,10 +176,10 @@ export function FileUploadZone() {
             <button
               key={key}
               onClick={() => setSelectedInstitution(selectedInstitution === key ? '' : key as Institution)}
-              className={`px-4 py-2 rounded-lg border text-sm font-medium transition-colors ${
+              className={`rounded-[var(--r-md)] border px-4 py-2 text-sm font-medium transition-colors ${
                 selectedInstitution === key
-                  ? 'bg-blue-50 border-blue-500 text-blue-700'
-                  : 'bg-white border-gray-300 text-gray-700 hover:bg-gray-50'
+                  ? 'border-[var(--brand)] bg-[var(--surface-sunken)] text-[var(--text-1)]'
+                  : 'border-[var(--border-default)] bg-[var(--surface-raised)] text-[var(--text-2)] hover:bg-[var(--surface-sunken)]'
               }`}
             >
               {label}
@@ -193,10 +193,10 @@ export function FileUploadZone() {
         onDragOver={handleDragOver}
         onDragLeave={handleDragLeave}
         onDrop={handleDrop}
-        className={`relative border-2 border-dashed rounded-xl p-6 sm:p-12 text-center transition-colors ${
+        className={`relative rounded-[var(--r-xl)] border-2 border-dashed p-6 text-center transition-colors sm:p-12 ${
           isDragging
-            ? 'border-blue-500 bg-blue-50'
-            : 'border-gray-300 bg-white hover:border-gray-400'
+            ? 'border-[var(--brand)] bg-[var(--surface-sunken)]'
+            : 'border-[var(--border-default)] bg-[var(--surface-raised)] hover:border-[var(--border-strong)]'
         }`}
       >
         <input
@@ -208,16 +208,16 @@ export function FileUploadZone() {
         />
 
         <div className="flex flex-col items-center">
-          <div className="p-4 bg-gray-100 rounded-full">
-            <Upload className="h-8 w-8 text-gray-500" />
+          <div className="ff-icon-shell h-16 w-16">
+            <Upload className="h-8 w-8" />
           </div>
-          <p className="mt-4 text-lg font-medium text-gray-700">
+          <p className="mt-4 text-lg font-medium text-[var(--text-1)]">
             גרור קבצים לכאן או לחץ לבחירה
           </p>
-          <p className="mt-2 text-sm text-gray-500">
+          <p className="mt-2 text-sm text-[var(--text-2)]">
             ניתן להעלות מספר קבצים במקביל
           </p>
-          <div className="mt-4 flex items-center gap-2 text-sm text-gray-400">
+          <div className="mt-4 flex items-center gap-2 text-sm text-[var(--text-3)]">
             <FileSpreadsheet className="h-4 w-4" />
             <span>CSV, XLS, XLSX, PDF</span>
           </div>
@@ -228,7 +228,7 @@ export function FileUploadZone() {
       <div className="flex justify-stretch sm:justify-end">
         <button
           onClick={() => setShowResetModal(true)}
-          className="w-full sm:w-auto flex items-center justify-center gap-2 px-4 py-2 text-sm text-red-600 border border-red-200 rounded-lg hover:bg-red-50 transition-colors"
+          className="ff-button-secondary ff-button-danger w-full sm:w-auto"
         >
           <Trash2 className="h-4 w-4" />
           מחיקת כל הנתונים
@@ -250,11 +250,11 @@ export function FileUploadZone() {
       {uploadResults.length > 0 && (
         <div className="space-y-3">
           <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-2">
-            <h3 className="font-medium text-gray-700">תוצאות העלאה</h3>
+            <h3 className="font-medium text-[var(--text-1)]">תוצאות העלאה</h3>
             {!isAnyUploading && (
               <button
                 onClick={clearAllResults}
-                className="text-sm text-gray-500 hover:text-gray-700 self-end sm:self-auto"
+                className="self-end text-sm text-[var(--text-2)] hover:text-[var(--text-1)] sm:self-auto"
               >
                 נקה הכל
               </button>
@@ -268,21 +268,21 @@ export function FileUploadZone() {
                 <>
                   <button
                     onClick={() => router.push('/')}
-                    className="w-full sm:flex-1 flex items-center justify-center gap-2 px-4 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium"
+                    className="ff-button-primary w-full py-3 sm:flex-1"
                   >
                     <BarChart3 className="h-5 w-5" />
                     צפה בדשבורד ({totalImported} תנועות חדשות)
                   </button>
                   <button
                     onClick={() => router.push('/transactions')}
-                    className="w-full sm:w-auto flex items-center justify-center gap-2 px-4 py-3 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition-colors"
+                    className="ff-button-secondary w-full py-3 sm:w-auto"
                   >
                     <ArrowLeft className="h-5 w-5" />
                     תנועות
                   </button>
                 </>
               ) : (
-                <div className="flex-1 p-3 bg-amber-50 border border-amber-200 rounded-lg text-amber-800 text-sm">
+                <div className="flex-1 rounded-[var(--r-md)] border border-[var(--pen-bg)] bg-[var(--pen-bg)] p-3 text-sm text-[var(--pen-fg)]">
                   לא יובאו תנועות חדשות. ודא שהקבצים הם בפורמט הנכון (Excel/CSV מהבנק או חברת האשראי)
                 </div>
               )}

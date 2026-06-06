@@ -6,6 +6,15 @@ const DEFAULT_USERNAME = 'osadchi.studio@gmail.com';
 const DEFAULT_PASSWORD_SHA256 = '681fecde273adc84fe9bf821b759053006421a584f862f15f13fbad0f3742f7b';
 const DEFAULT_COOKIE_TOKEN = 'ff_8e4f88f9ea4d42b9a1f4b6edb2e4ca6f';
 
+export function isLocalAuthBypassEnabled(): boolean {
+  if (process.env.NODE_ENV === 'production') {
+    return false;
+  }
+
+  const value = process.env.LOCAL_AUTH_BYPASS?.trim().toLowerCase();
+  return value === '1' || value === 'true' || value === 'yes' || value === 'on';
+}
+
 export function getAuthUsername(): string {
   return process.env.AUTH_USERNAME?.trim().toLowerCase() || DEFAULT_USERNAME;
 }

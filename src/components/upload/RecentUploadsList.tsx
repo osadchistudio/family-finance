@@ -30,8 +30,8 @@ const sourceLabels: Record<UploadSource, string> = {
 };
 
 const sourceClasses: Record<UploadSource, string> = {
-  WEB: 'bg-slate-100 text-slate-700',
-  TELEGRAM: 'bg-sky-100 text-sky-700',
+  WEB: 'ff-pill-draft',
+  TELEGRAM: 'ff-pill-pub',
 };
 
 const statusLabels: Record<UploadStatus, string> = {
@@ -101,16 +101,16 @@ export function RecentUploadsList({ recentUploads }: RecentUploadsListProps) {
     <>
       <div className="flex items-center justify-between gap-3 mb-4">
         <div>
-          <h2 className="text-lg font-semibold text-gray-900">העלאות אחרונות</h2>
-          <p className="text-sm text-gray-500 mt-1">
+          <h2 className="ff-title text-lg">העלאות אחרונות</h2>
+          <p className="mt-1 text-sm text-[var(--text-2)]">
             היסטוריית העלאות אחרונה כולל מקור ההעלאה
           </p>
         </div>
-        <span className="text-sm text-gray-400">{uploads.length} רשומות</span>
+        <span className="text-sm text-[var(--text-3)]">{uploads.length} רשומות</span>
       </div>
 
       {uploads.length === 0 ? (
-        <div className="rounded-lg border border-dashed border-gray-200 p-4 text-sm text-gray-500">
+        <div className="rounded-[var(--r-lg)] border border-dashed border-[var(--border-default)] p-4 text-sm text-[var(--text-2)]">
           עדיין אין היסטוריית העלאות להצגה
         </div>
       ) : (
@@ -118,24 +118,24 @@ export function RecentUploadsList({ recentUploads }: RecentUploadsListProps) {
           {uploads.map((upload) => (
             <div
               key={upload.id}
-              className="flex flex-col gap-3 rounded-lg border border-gray-200 p-4"
+              className="flex flex-col gap-3 rounded-[var(--r-lg)] border border-[var(--border-subtle)] p-4"
             >
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-medium text-gray-900 break-all">{upload.filename}</span>
+                    <span className="break-all font-medium text-[var(--text-1)]">{upload.filename}</span>
                     <span
-                      className={`inline-flex items-center rounded-full px-2.5 py-1 text-xs font-medium ${sourceClasses[upload.source]}`}
+                      className={`ff-pill ${sourceClasses[upload.source]}`}
                     >
                       {sourceLabels[upload.source]}
                     </span>
                   </div>
-                  <div className="mt-1 text-sm text-gray-500">
+                  <div className="mt-1 text-sm text-[var(--text-2)]">
                     {upload.accountName} | {upload.rowCount} שורות בקובץ | {upload.transactionCount}{' '}
                     תנועות מקושרות | {new Date(upload.processedAt).toLocaleString('he-IL')}
                   </div>
                 </div>
-                <div className="text-sm text-gray-500">
+                <div className="text-sm text-[var(--text-2)]">
                   {statusLabels[upload.status] || upload.status}
                 </div>
               </div>
@@ -144,7 +144,7 @@ export function RecentUploadsList({ recentUploads }: RecentUploadsListProps) {
                 <button
                   type="button"
                   onClick={() => setUploadToDelete(upload)}
-                  className="inline-flex items-center gap-2 rounded-lg border border-red-200 px-3 py-2 text-sm font-medium text-red-600 transition-colors hover:bg-red-50"
+                  className="ff-button-secondary ff-button-danger"
                 >
                   <Trash2 className="h-4 w-4" />
                   מחק העלאה

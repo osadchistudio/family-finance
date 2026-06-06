@@ -40,8 +40,8 @@ function SourceBadge({
 }) {
   return (
     <span
-      className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-medium ${
-        active ? 'bg-green-50 text-green-700' : 'bg-amber-50 text-amber-700'
+      className={`inline-flex h-[22px] items-center gap-1.5 rounded-full px-3 text-[10px] font-semibold tracking-[0.04em] ${
+        active ? 'bg-[var(--live-bg)] text-[var(--live-fg)]' : 'bg-[var(--pen-bg)] text-[var(--pen-fg)]'
       }`}
     >
       {icon}
@@ -62,21 +62,21 @@ function Metric({
 }) {
   const toneClass =
     tone === 'income'
-      ? 'text-green-600'
+      ? 'text-[var(--live-fg)]'
       : tone === 'expense'
-        ? 'text-red-600'
+        ? 'text-[var(--crit-fg)]'
         : tone === 'balance'
-          ? 'text-blue-700'
+          ? 'text-[var(--pub-fg)]'
           : tone === 'positive'
-            ? 'text-green-700'
+            ? 'text-[var(--live-fg)]'
             : tone === 'negative'
-              ? 'text-red-700'
-          : 'text-gray-900';
+              ? 'text-[var(--crit-fg)]'
+          : 'text-[var(--text-1)]';
 
   return (
-    <div className="rounded-lg border border-gray-100 p-3">
-      <p className="text-xs text-gray-500">{label}</p>
-      <p className={`mt-1 text-lg font-bold ${toneClass}`}>{value}</p>
+    <div className="ff-subtle-card p-3">
+      <p className="ff-label">{label}</p>
+      <p className={`ff-number mt-1 text-lg font-semibold ${toneClass}`}>{value}</p>
     </div>
   );
 }
@@ -85,9 +85,9 @@ function getDataStatus(status: CurrentPeriodStatus) {
   if (!status.hasAnyData) {
     return {
       chipLabel: 'ממתין לנתונים',
-      chipClass: 'bg-blue-100 text-blue-700',
-      containerClass: 'border-blue-200 bg-blue-50',
-      icon: <Wallet className="h-4 w-4 mt-0.5 text-blue-700 shrink-0" />,
+      chipClass: 'ff-pill-draft',
+      containerClass: 'border-[var(--border-subtle)] bg-[var(--surface-sunken)]',
+      icon: <Wallet className="mt-0.5 h-4 w-4 shrink-0 text-[var(--drf-fg)]" />,
       summaryTitle: 'עדיין לא נקלטו תנועות לתקופה הזו',
       summaryBody:
         'ברגע שיעלו עו"ש או אשראי לתקופה הזו, נוכל להתחיל לחשב מצב עדכני ותחזית שימושית',
@@ -97,9 +97,9 @@ function getDataStatus(status: CurrentPeriodStatus) {
   if (status.isPartial) {
     return {
       chipLabel: 'חסרים נתונים',
-      chipClass: 'bg-amber-100 text-amber-800',
-      containerClass: 'border-amber-200 bg-amber-50',
-      icon: <AlertTriangle className="h-4 w-4 mt-0.5 text-amber-700 shrink-0" />,
+      chipClass: 'ff-pill-pending',
+      containerClass: 'border-[var(--pen-bg)] bg-[var(--pen-bg)]',
+      icon: <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[var(--pen-fg)]" />,
       summaryTitle: `התקופה חלקית כרגע: חסר ${status.missingSources.join(' ו־')}`,
       summaryBody:
         'עד שיושלמו כל המקורות הפעילים, כדאי להתייחס למאזן ולקצב ההוצאה כאל תמונה חלקית בלבד',
@@ -108,9 +108,9 @@ function getDataStatus(status: CurrentPeriodStatus) {
 
   return {
     chipLabel: 'נתונים מלאים',
-    chipClass: 'bg-green-100 text-green-700',
-    containerClass: 'border-green-200 bg-green-50',
-    icon: <Wallet className="h-4 w-4 mt-0.5 text-green-700 shrink-0" />,
+    chipClass: 'ff-pill-live',
+    containerClass: 'border-[var(--live-bg)] bg-[var(--live-bg)]',
+    icon: <Wallet className="mt-0.5 h-4 w-4 shrink-0 text-[var(--live-fg)]" />,
     summaryTitle: 'כל מקורות הנתונים הפעילים נקלטו לתקופה הזו',
     summaryBody:
       'המאזן, הקצב היומי והמסגרת שנותרה מייצגים כרגע תמונת מצב שאפשר לעבוד איתה',
@@ -147,38 +147,40 @@ export function CurrentPeriodStatusCard({ status }: CurrentPeriodStatusCardProps
   }>;
 
   return (
-    <div className="bg-white rounded-xl shadow-sm p-4 sm:p-6 border border-gray-100">
+    <div className="ff-card ff-card-pad">
       <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
         <div>
-          <div className="flex items-center gap-2 text-gray-900">
-            <CalendarClock className="h-5 w-5 text-blue-600" />
-            <h3 className="text-base sm:text-lg font-semibold">תמונת מצב לתקופה הנוכחית</h3>
+          <div className="flex items-center gap-2 text-[var(--text-1)]">
+            <span className="ff-icon-shell h-9 w-9">
+              <CalendarClock className="h-4 w-4" />
+            </span>
+            <h3 className="ff-title text-base sm:text-lg">תמונת מצב לתקופה הנוכחית</h3>
           </div>
           <div className="mt-2">
-            <span className={`inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold ${dataStatus.chipClass}`}>
+            <span className={`ff-pill ${dataStatus.chipClass}`}>
               {dataStatus.chipLabel}
             </span>
           </div>
-          <p className="text-sm text-gray-500 mt-1">{status.periodLabel}</p>
-          <p className="text-xs text-gray-400 mt-1">{status.dateRangeLabel}</p>
+          <p className="mt-2 text-sm text-[var(--text-2)]">{status.periodLabel}</p>
+          <p className="mt-1 text-xs text-[var(--text-3)]">{status.dateRangeLabel}</p>
         </div>
 
         <div className="grid grid-cols-2 gap-3 sm:min-w-[240px]">
-          <div className="rounded-lg border border-blue-100 bg-blue-50/60 p-3">
-            <p className="text-xs text-gray-500">ימים נותרו</p>
-            <p className="mt-1 text-2xl font-bold text-blue-700">{status.remainingDays}</p>
+          <div className="ff-subtle-card p-3">
+            <p className="ff-label">ימים נותרו</p>
+            <p className="ff-number mt-1 text-2xl font-semibold text-[var(--pub-fg)]">{status.remainingDays}</p>
           </div>
-          <div className="rounded-lg border border-gray-100 p-3">
-            <p className="text-xs text-gray-500">תנועות שנקלטו</p>
-            <p className="mt-1 text-2xl font-bold text-gray-900">{status.transactionCount}</p>
+          <div className="ff-subtle-card p-3">
+            <p className="ff-label">תנועות שנקלטו</p>
+            <p className="ff-number mt-1 text-2xl font-semibold">{status.transactionCount}</p>
           </div>
         </div>
       </div>
 
-      <div className="mt-4 h-2 w-full rounded-full bg-gray-100 overflow-hidden">
-        <div className="h-full bg-blue-500 transition-all" style={{ width: `${progressPercent}%` }} />
+      <div className="ff-progress-track mt-4">
+        <div className="ff-progress-fill bg-[var(--pub-bar)]" style={{ width: `${progressPercent}%` }} />
       </div>
-      <p className="mt-2 text-xs text-gray-500">
+      <p className="mt-2 text-xs text-[var(--text-2)]">
         עברו {status.elapsedDays} מתוך {status.totalDays} ימים בתקופה
       </p>
 
@@ -193,21 +195,21 @@ export function CurrentPeriodStatusCard({ status }: CurrentPeriodStatusCardProps
         <Metric label="קצב הוצאה יומי" value={formatCurrency(status.averageDailyExpense)} tone="neutral" />
       </div>
 
-      <div className="mt-3 rounded-lg border border-gray-100 p-3">
+      <div className="ff-muted-panel mt-3 p-3">
         <div className="flex items-center justify-between gap-3">
           <div>
-            <p className="text-xs text-gray-500">מרווח עד סוף התקופה לפי המצב הנוכחי</p>
-            <p className={`mt-1 text-lg font-bold ${status.balance >= 0 ? 'text-green-600' : 'text-red-600'}`}>
+            <p className="ff-label">מרווח עד סוף התקופה לפי המצב הנוכחי</p>
+            <p className={`ff-number mt-1 text-lg font-semibold ${status.balance >= 0 ? 'text-[var(--live-fg)]' : 'text-[var(--crit-fg)]'}`}>
               {status.balance >= 0 ? formatCurrency(status.balance) : `-${formatCurrency(Math.abs(status.balance))}`}
             </p>
           </div>
           <div className="text-left">
-            <p className="text-xs text-gray-500">מסגרת יומית נותרת</p>
+            <p className="ff-label">מסגרת יומית נותרת</p>
             <p
-              className={`mt-1 text-sm font-semibold ${
+              className={`ff-number mt-1 text-sm font-semibold ${
                 status.remainingDailyBudget !== null && status.remainingDailyBudget >= 0
-                  ? 'text-green-700'
-                  : 'text-red-600'
+                  ? 'text-[var(--live-fg)]'
+                  : 'text-[var(--crit-fg)]'
               }`}
             >
               {status.remainingDailyBudget === null
@@ -224,8 +226,8 @@ export function CurrentPeriodStatusCard({ status }: CurrentPeriodStatusCardProps
         <div className="flex items-start gap-2">
           {dataStatus.icon}
           <div className="w-full">
-            <p className="text-sm font-medium text-gray-900">{dataStatus.summaryTitle}</p>
-            <p className="text-xs text-gray-600 mt-1">{dataStatus.summaryBody}</p>
+            <p className="text-sm font-medium text-[var(--text-1)]">{dataStatus.summaryTitle}</p>
+            <p className="mt-1 text-xs text-[var(--text-2)]">{dataStatus.summaryBody}</p>
 
             {sourceBadges.length > 0 && (
               <div className="mt-3 flex flex-wrap gap-2">

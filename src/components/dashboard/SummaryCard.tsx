@@ -18,38 +18,48 @@ const icons = {
   savings: PiggyBank
 };
 
-const colors = {
-  income: 'text-green-600 bg-green-50',
-  expense: 'text-red-600 bg-red-50',
-  balance: 'text-blue-600 bg-blue-50',
-  savings: 'text-purple-600 bg-purple-50'
+const tones = {
+  income: {
+    value: 'text-[var(--live-fg)]',
+    icon: 'ff-icon-live',
+  },
+  expense: {
+    value: 'text-[var(--crit-fg)]',
+    icon: 'ff-icon-critical',
+  },
+  balance: {
+    value: 'text-[var(--pub-fg)]',
+    icon: 'ff-icon-pub',
+  },
+  savings: {
+    value: 'text-[var(--pen-fg)]',
+    icon: 'ff-icon-pending',
+  },
 };
 
 export function SummaryCard({ title, value, type, format = 'currency', trend }: SummaryCardProps) {
   const Icon = icons[type];
-  const colorClass = colors[type];
+  const tone = tones[type];
   const displayValue = format === 'number'
     ? new Intl.NumberFormat('he-IL', { maximumFractionDigits: 0 }).format(value)
     : formatCurrency(Math.abs(value));
 
   return (
-    <div className="bg-white rounded-xl shadow-sm p-4 sm:p-6">
+    <div className="ff-card ff-card-pad">
       <div className="flex items-center justify-between">
         <div>
-          <p className="text-xs sm:text-sm font-medium text-gray-500">{title}</p>
-          <p className={`text-2xl sm:text-2xl font-bold mt-1 ${
-            type === 'expense' ? 'text-red-600' : type === 'income' ? 'text-green-600' : 'text-gray-900'
-          }`}>
+          <p className="ff-label">{title}</p>
+          <p className={`ff-number mt-2 text-2xl font-medium ${tone.value}`}>
             {displayValue}
           </p>
           {trend !== undefined && (
-            <p className={`text-sm mt-1 ${trend >= 0 ? 'text-green-600' : 'text-red-600'}`}>
+            <p className={`mt-2 text-sm ${trend >= 0 ? 'text-[var(--live-fg)]' : 'text-[var(--crit-fg)]'}`}>
               {trend >= 0 ? '+' : ''}{trend.toFixed(1)}% מהחודש הקודם
             </p>
           )}
         </div>
-        <div className={`p-2.5 sm:p-3 rounded-full ${colorClass}`}>
-          <Icon className="h-5 w-5 sm:h-6 sm:w-6" />
+        <div className={`ff-icon-shell h-10 w-10 ${tone.icon}`}>
+          <Icon className="h-5 w-5" />
         </div>
       </div>
     </div>

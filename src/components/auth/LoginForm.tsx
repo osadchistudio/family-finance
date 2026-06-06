@@ -39,61 +39,62 @@ export function LoginForm() {
   };
 
   return (
-    <div className="w-full max-w-md bg-white rounded-2xl shadow-sm border p-6 sm:p-8">
+    <div className="ff-card w-full max-w-md p-6 sm:p-8">
       <div className="mb-6 text-center">
-        <h1 className="text-2xl font-bold text-gray-900">כניסה למערכת</h1>
-        <p className="text-sm text-gray-500 mt-1">הזן שם משתמש וסיסמה</p>
+        <p className="ff-eyebrow">Family Finance</p>
+        <h1 className="ff-title mt-2 text-2xl">כניסה למערכת</h1>
+        <p className="mt-1 text-sm text-[var(--text-2)]">הזן שם משתמש וסיסמה</p>
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">
+          <label className="mb-1 block text-sm font-medium text-[var(--text-2)]">
             שם משתמש
           </label>
           <div className="relative">
-            <Mail className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
+            <Mail className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--text-3)]" />
             <input
               type="email"
               value={username}
               onChange={(e) => setUsername(e.target.value)}
               required
               autoComplete="username"
-              className="w-full pr-9 pl-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+              className="w-full rounded-[var(--r-md)] border border-[var(--border-default)] bg-[var(--surface-raised)] py-2 pr-9 pl-3 text-[var(--text-1)] outline-none transition focus:border-[var(--brand)] focus:ring-2 focus:ring-[var(--surface-sunken)]"
               placeholder="name@example.com"
             />
           </div>
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">
+          <label className="mb-1 block text-sm font-medium text-[var(--text-2)]">
             סיסמה
           </label>
           <div className="relative">
-            <Lock className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
+            <Lock className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--text-3)]" />
             <input
               type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               required
               autoComplete="current-password"
-              className="w-full pr-9 pl-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+              className="w-full rounded-[var(--r-md)] border border-[var(--border-default)] bg-[var(--surface-raised)] py-2 pr-9 pl-3 text-[var(--text-1)] outline-none transition focus:border-[var(--brand)] focus:ring-2 focus:ring-[var(--surface-sunken)]"
               placeholder="••••••••"
             />
           </div>
         </div>
 
-        <label className="flex items-center gap-2 select-none cursor-pointer">
+        <label className="flex cursor-pointer select-none items-center gap-2">
           <input
             type="checkbox"
             checked={rememberMe}
             onChange={(e) => setRememberMe(e.target.checked)}
-            className="h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+            className="h-4 w-4 rounded border-[var(--border-default)] text-[var(--brand)] focus:ring-[var(--surface-sunken)]"
           />
-          <span className="text-sm text-gray-600">זכור אותי</span>
+          <span className="text-sm text-[var(--text-2)]">זכור אותי</span>
         </label>
 
         {error && (
-          <div className="text-sm text-red-600 bg-red-50 border border-red-100 rounded-lg px-3 py-2">
+          <div className="rounded-[var(--r-md)] border border-[var(--crit-bg)] bg-[var(--crit-bg)] px-3 py-2 text-sm text-[var(--crit-fg)]">
             {error}
           </div>
         )}
@@ -101,7 +102,7 @@ export function LoginForm() {
         <button
           type="submit"
           disabled={isLoading}
-          className="w-full py-2.5 rounded-lg bg-blue-600 text-white font-medium hover:bg-blue-700 disabled:opacity-60 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+          className="ff-button-primary w-full disabled:cursor-not-allowed disabled:opacity-60"
         >
           {isLoading ? (
             <>

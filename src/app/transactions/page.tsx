@@ -93,10 +93,11 @@ export default async function TransactionsPage({ searchParams }: TransactionsPag
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="ff-card ff-card-pad flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">תנועות</h1>
-          <p className="text-gray-600 mt-1">
+          <p className="ff-eyebrow">Transactions</p>
+          <h1 className="ff-title mt-2 text-2xl">תנועות</h1>
+          <p className="mt-1 text-[var(--text-2)]">
             {transactions.length} תנועות
           </p>
         </div>

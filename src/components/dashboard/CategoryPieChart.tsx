@@ -25,15 +25,15 @@ export function CategoryPieChart({ data, averageIncome }: CategoryPieChartProps)
   const pieData = remainingValue > 0
     ? [
       ...pieBase,
-      { name: 'אחר', value: remainingValue, color: '#D1D5DB', icon: '' },
+      { name: 'אחר', value: remainingValue, color: '#B4AC9E', icon: '' },
     ]
     : pieBase;
 
   if (data.length === 0) {
     return (
-      <div className="bg-white rounded-xl shadow-sm p-3 sm:p-6">
-        <h3 className="text-base sm:text-lg font-semibold text-gray-900 mb-3 sm:mb-4">ממוצע הוצאות חודשי לפי קטגוריה</h3>
-        <div className="h-[220px] sm:h-64 flex items-center justify-center text-gray-500">
+      <div className="ff-card ff-card-pad">
+        <h3 className="ff-title mb-3 text-base sm:mb-4 sm:text-lg">ממוצע הוצאות חודשי לפי קטגוריה</h3>
+        <div className="flex h-[220px] items-center justify-center text-sm text-[var(--text-2)] sm:h-64">
           אין נתונים להצגה
         </div>
       </div>
@@ -41,9 +41,9 @@ export function CategoryPieChart({ data, averageIncome }: CategoryPieChartProps)
   }
 
   return (
-    <div className="bg-white rounded-xl shadow-sm p-3 sm:p-6">
-      <h3 className="text-base sm:text-lg font-semibold text-gray-900 mb-1">ממוצע הוצאות חודשי לפי קטגוריה</h3>
-      <p className="text-xs sm:text-sm text-gray-500 mb-3 sm:mb-4">
+    <div className="ff-card ff-card-pad">
+      <h3 className="ff-title mb-1 text-base sm:text-lg">ממוצע הוצאות חודשי לפי קטגוריה</h3>
+      <p className="mb-3 text-xs text-[var(--text-2)] sm:mb-4 sm:text-sm">
         פריסת כל הקטגוריות ואחוז מתוך ממוצע ההכנסה החודשית
       </p>
       <div className="flex flex-col lg:flex-row gap-4">
@@ -66,9 +66,9 @@ export function CategoryPieChart({ data, averageIncome }: CategoryPieChartProps)
               <Tooltip
                 formatter={(value) => `${formatCurrency(Number(value))} בממוצע לחודש`}
                 contentStyle={{
-                  backgroundColor: 'white',
-                  border: '1px solid #E5E7EB',
-                  borderRadius: '8px',
+                  backgroundColor: '#FBF8F2',
+                  border: '1px solid #D4CBB7',
+                  borderRadius: '12px',
                   direction: 'rtl'
                 }}
               />
@@ -89,11 +89,11 @@ export function CategoryPieChart({ data, averageIncome }: CategoryPieChartProps)
                       className="w-3 h-3 rounded-full"
                       style={{ backgroundColor: category.color }}
                     />
-                    <span className="text-xs sm:text-sm text-gray-700">{category.icon} {category.name}</span>
+                    <span className="text-xs text-[var(--text-2)] sm:text-sm">{category.icon} {category.name}</span>
                   </div>
                   <div className="text-left">
-                    <p className="text-xs sm:text-sm font-medium text-gray-900">{formatCurrency(category.value)}</p>
-                    <p className="text-xs text-gray-500">
+                    <p className="ff-number text-xs font-medium sm:text-sm">{formatCurrency(category.value)}</p>
+                    <p className="text-xs text-[var(--text-3)]">
                       {incomeShare === null ? '—' : `${incomeShare.toFixed(1)}% מהכנסה`}
                     </p>
                   </div>

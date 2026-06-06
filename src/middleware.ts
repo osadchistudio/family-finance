@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import {
   AUTH_COOKIE_NAME,
   MOBILE_API_TOKEN_HEADER_NAME,
+  isLocalAuthBypassEnabled,
   isValidMobileAppApiToken,
   isValidSessionToken,
 } from '@/lib/auth';
@@ -43,6 +44,10 @@ export function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
   if (isPublicPath(pathname)) {
+    return NextResponse.next();
+  }
+
+  if (isLocalAuthBypassEnabled()) {
     return NextResponse.next();
   }
 

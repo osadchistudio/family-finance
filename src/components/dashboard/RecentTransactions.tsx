@@ -23,11 +23,11 @@ interface RecentTransactionsProps {
 export function RecentTransactions({ transactions }: RecentTransactionsProps) {
   if (transactions.length === 0) {
     return (
-      <div className="bg-white rounded-xl shadow-sm p-3 sm:p-6">
+      <div className="ff-card ff-card-pad">
         <div className="flex items-center justify-between mb-4">
-          <h3 className="text-lg font-semibold text-gray-900">תנועות אחרונות</h3>
+          <h3 className="ff-title text-lg">תנועות אחרונות</h3>
         </div>
-        <div className="py-8 text-center text-gray-500">
+        <div className="py-8 text-center text-sm text-[var(--text-2)]">
           אין תנועות להצגה. העלה קבצי תנועות כדי להתחיל.
         </div>
       </div>
@@ -35,12 +35,12 @@ export function RecentTransactions({ transactions }: RecentTransactionsProps) {
   }
 
   return (
-    <div className="bg-white rounded-xl shadow-sm p-3 sm:p-6">
+    <div className="ff-card ff-card-pad">
       <div className="flex items-center justify-between mb-4">
-        <h3 className="text-base sm:text-lg font-semibold text-gray-900">תנועות אחרונות</h3>
+        <h3 className="ff-title text-base sm:text-lg">תנועות אחרונות</h3>
         <Link
           href="/transactions"
-          className="text-xs sm:text-sm text-blue-600 hover:text-blue-700 flex items-center gap-1"
+          className="ff-button-secondary min-h-[30px] text-xs sm:text-sm"
         >
           לכל התנועות
           <ArrowLeft className="h-4 w-4" />
@@ -54,27 +54,32 @@ export function RecentTransactions({ transactions }: RecentTransactionsProps) {
           return (
             <div
               key={tx.id}
-              className="flex items-center justify-between py-2 border-b border-gray-100 last:border-0"
+              className="flex items-center justify-between border-b border-[var(--border-subtle)] py-2.5 last:border-0"
             >
               <div className="flex items-center gap-3">
                 {tx.category ? (
-                  <span className="text-lg">{tx.category.icon}</span>
+                  <span
+                    className="flex h-8 w-8 items-center justify-center rounded-[var(--r-md)] border bg-[var(--surface-sunken)] text-base"
+                    style={{ borderColor: tx.category.color }}
+                  >
+                    {tx.category.icon}
+                  </span>
                 ) : (
-                  <span className="w-6 h-6 bg-gray-200 rounded-full" />
+                  <span className="h-8 w-8 rounded-[var(--r-md)] bg-[var(--surface-sunken)]" />
                 )}
                 <div>
-                  <p className="text-sm font-medium text-gray-900 truncate max-w-[200px]">
+                  <p className="max-w-[200px] truncate text-sm font-medium text-[var(--text-1)]">
                     {tx.description}
                   </p>
-                  <p className="text-xs text-gray-500">
+                  <p className="text-xs text-[var(--text-3)]">
                     {formatDate(tx.date)}
                     {tx.category && ` · ${tx.category.name}`}
                   </p>
                 </div>
               </div>
               <span
-                className={`text-sm font-semibold ${
-                  isExpense ? 'text-red-600' : 'text-green-600'
+                className={`ff-number text-sm font-semibold ${
+                  isExpense ? 'text-[var(--crit-fg)]' : 'text-[var(--live-fg)]'
                 }`}
               >
                 {isExpense ? '' : '+'}{formatCurrency(Math.abs(amount))}

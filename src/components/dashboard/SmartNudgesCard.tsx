@@ -19,24 +19,24 @@ import type { SmartNudge, SmartNudgesStatus } from '@/lib/smart-nudge-types';
 function toneClasses(tone: SmartNudge['tone']) {
   if (tone === 'danger') {
     return {
-      card: 'border-red-200 bg-red-50',
-      iconWrap: 'bg-white text-red-600',
-      action: 'border-red-200 text-red-700 hover:bg-red-100',
+      card: 'border-[var(--crit-bg)] bg-[var(--crit-bg)]',
+      iconWrap: 'ff-icon-critical',
+      action: 'ff-button-critical',
     };
   }
 
   if (tone === 'warning') {
     return {
-      card: 'border-amber-200 bg-amber-50',
-      iconWrap: 'bg-white text-amber-700',
-      action: 'border-amber-200 text-amber-800 hover:bg-amber-100',
+      card: 'border-[var(--pen-bg)] bg-[var(--pen-bg)]',
+      iconWrap: 'ff-icon-pending',
+      action: 'ff-button-pending',
     };
   }
 
   return {
-    card: 'border-blue-200 bg-blue-50',
-    iconWrap: 'bg-white text-blue-600',
-    action: 'border-blue-200 text-blue-700 hover:bg-blue-100',
+    card: 'border-[var(--pub-bg)] bg-[var(--pub-bg)]',
+    iconWrap: 'ff-icon-pub',
+    action: 'ff-button-pub',
   };
 }
 
@@ -59,14 +59,14 @@ function getNudgeIcon(key: string) {
 
 function priorityClasses(priority: SmartNudge['priority']) {
   if (priority === 'high') {
-    return 'bg-red-100 text-red-700 border border-red-200';
+    return 'bg-[var(--crit-bg)] text-[var(--crit-fg)] border border-[var(--crit-bar)]';
   }
 
   if (priority === 'medium') {
-    return 'bg-amber-100 text-amber-800 border border-amber-200';
+    return 'bg-[var(--pen-bg)] text-[var(--pen-fg)] border border-[var(--pen-bar)]';
   }
 
-  return 'bg-blue-100 text-blue-700 border border-blue-200';
+  return 'bg-[var(--pub-bg)] text-[var(--pub-fg)] border border-[var(--pub-bar)]';
 }
 
 function priorityRank(priority: SmartNudge['priority']) {
@@ -135,18 +135,18 @@ export function SmartNudgesCard({ status }: { status: SmartNudgesStatus }) {
 
   if (visibleNudges.length === 0) {
     return (
-      <div className="rounded-xl border border-blue-200 bg-blue-50 p-4 shadow-sm sm:p-6">
+      <div className="ff-card ff-card-pad border-[var(--pub-bg)] bg-[var(--pub-bg)]">
         <div className="flex items-start gap-3">
-          <div className="rounded-full bg-white p-2 text-blue-600 shadow-sm">
+          <div className="ff-icon-shell ff-icon-pub h-9 w-9">
             <CheckCircle2 className="h-5 w-5" />
           </div>
           <div>
-            <div className="flex items-center gap-2 text-gray-900">
-              <h3 className="text-base font-semibold sm:text-lg">התראות חכמות</h3>
-              <Lightbulb className="h-4 w-4 text-blue-600" />
+            <div className="flex items-center gap-2 text-[var(--text-1)]">
+              <h3 className="ff-title text-base sm:text-lg">התראות חכמות</h3>
+              <Lightbulb className="h-4 w-4 text-[var(--pub-fg)]" />
             </div>
-            <p className="mt-1 text-sm text-gray-500">תקופה נוכחית: {status.periodLabel}</p>
-            <p className="mt-3 text-sm text-blue-900">
+            <p className="mt-1 text-sm text-[var(--text-2)]">תקופה נוכחית: {status.periodLabel}</p>
+            <p className="mt-3 text-sm text-[var(--pub-fg)]">
               כרגע אין סימנים מיוחדים שדורשים תשומת לב. הקצב, המקורות, והקליטה נראים יציבים.
             </p>
           </div>
@@ -156,21 +156,21 @@ export function SmartNudgesCard({ status }: { status: SmartNudgesStatus }) {
   }
 
   return (
-    <div className="rounded-xl border border-gray-100 bg-white p-4 shadow-sm sm:p-6">
+    <div className="ff-card ff-card-pad">
       <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <div className="flex items-center gap-2 text-gray-900">
-            <h3 className="text-base font-semibold sm:text-lg">התראות חכמות</h3>
-            <Lightbulb className="h-4 w-4 text-amber-500" />
+          <div className="flex items-center gap-2 text-[var(--text-1)]">
+            <h3 className="ff-title text-base sm:text-lg">התראות חכמות</h3>
+            <Lightbulb className="h-4 w-4 text-[var(--pen-fg)]" />
           </div>
-          <p className="mt-1 text-sm text-gray-500">תקופה נוכחית: {status.periodLabel}</p>
+          <p className="mt-1 text-sm text-[var(--text-2)]">תקופה נוכחית: {status.periodLabel}</p>
         </div>
-        <span className="inline-flex w-fit items-center rounded-full bg-gray-100 px-3 py-1 text-xs font-semibold text-gray-700">
+        <span className="ff-pill ff-pill-draft w-fit">
           {visibleNudges.length} תובנות פעילות
         </span>
       </div>
 
-      <p className="mt-3 text-sm text-gray-600">
+      <p className="mt-3 text-sm text-[var(--text-2)]">
         אלו סימנים חכמים שהמערכת מזהה עכשיו, לפני שהם הופכים לבעיה אמיתית או לפספוס בתמונת המצב.
       </p>
 
@@ -183,24 +183,24 @@ export function SmartNudgesCard({ status }: { status: SmartNudgesStatus }) {
           return (
             <div
               key={nudge.snoozeKey || nudge.key}
-              className={`flex flex-col gap-3 rounded-xl border p-4 sm:flex-row sm:items-center sm:justify-between ${classes.card}`}
+              className={`flex flex-col gap-3 rounded-[var(--r-xl)] border p-4 sm:flex-row sm:items-center sm:justify-between ${classes.card}`}
             >
               <div className="flex items-start gap-3">
-                <div className={`rounded-full p-2 shadow-sm ${classes.iconWrap}`}>
+                <div className={`ff-icon-shell h-9 w-9 ${classes.iconWrap}`}>
                   <Icon className="h-4 w-4" />
                 </div>
                 <div>
                   <div className="flex flex-wrap items-center gap-2">
-                    <h4 className="text-sm font-semibold text-gray-900">{nudge.title}</h4>
+                    <h4 className="text-sm font-semibold text-[var(--text-1)]">{nudge.title}</h4>
                     <span
-                      className={`inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold ${priorityClasses(
+                      className={`inline-flex h-[22px] items-center rounded-full px-2.5 text-[10px] font-semibold ${priorityClasses(
                         nudge.priority
                       )}`}
                     >
                       {nudge.priorityLabel || 'שווה בדיקה'}
                     </span>
                   </div>
-                  <p className="mt-1 text-sm text-gray-600">{nudge.description}</p>
+                  <p className="mt-1 text-sm text-[var(--text-2)]">{nudge.description}</p>
                 </div>
               </div>
 
@@ -211,7 +211,7 @@ export function SmartNudgesCard({ status }: { status: SmartNudgesStatus }) {
                       type="button"
                       onClick={() => handleStateChange(nudge, 'dismiss')}
                       disabled={isPending}
-                      className="inline-flex items-center justify-center gap-2 rounded-lg border border-gray-200 bg-white px-4 py-2 text-sm font-medium text-gray-700 transition hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-60"
+                      className="ff-button-secondary disabled:cursor-not-allowed disabled:opacity-60"
                     >
                       {isPending && pendingActionType === 'dismiss' ? (
                         <Loader2 className="h-4 w-4 animate-spin" />
@@ -224,7 +224,7 @@ export function SmartNudgesCard({ status }: { status: SmartNudgesStatus }) {
                       type="button"
                       onClick={() => handleStateChange(nudge, 'snooze')}
                       disabled={isPending}
-                      className="inline-flex items-center justify-center gap-2 rounded-lg border border-gray-200 bg-white px-4 py-2 text-sm font-medium text-gray-700 transition hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-60"
+                      className="ff-button-secondary disabled:cursor-not-allowed disabled:opacity-60"
                     >
                       {isPending && pendingActionType === 'snooze' ? (
                         <Loader2 className="h-4 w-4 animate-spin" />
@@ -238,7 +238,7 @@ export function SmartNudgesCard({ status }: { status: SmartNudgesStatus }) {
 
                 <Link
                   href={nudge.href}
-                  className={`inline-flex items-center justify-center gap-2 rounded-lg border bg-white px-4 py-2 text-sm font-medium transition ${classes.action}`}
+                  className={`ff-button-secondary ${classes.action}`}
                 >
                   {nudge.actionLabel}
                   <ArrowLeft className="h-4 w-4" />

@@ -292,17 +292,18 @@ export default function CategoriesPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3">
+      <div className="ff-card ff-card-pad flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">קטגוריות</h1>
-          <p className="text-gray-600 mt-1">
+          <p className="ff-eyebrow">Categories</p>
+          <h1 className="ff-title mt-2 text-2xl">קטגוריות</h1>
+          <p className="mt-1 text-[var(--text-2)]">
             ניהול קטגוריות ומילות מפתח לסיווג אוטומטי
           </p>
         </div>
         <button
           onClick={handleAdd}
           disabled={isAdding}
-          className="w-full sm:w-auto flex items-center justify-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50"
+          className="ff-button-primary w-full sm:w-auto disabled:opacity-50"
         >
           <Plus className="h-5 w-5" />
           הוסף קטגוריה

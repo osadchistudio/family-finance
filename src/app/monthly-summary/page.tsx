@@ -215,9 +215,10 @@ export default async function MonthlySummaryPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-gray-900">סיכום חודשי</h1>
-        <p className="text-gray-600 mt-1">מעקב תזרים מזומנים לפי {labels.short}</p>
+      <div className="ff-card ff-card-pad">
+        <p className="ff-eyebrow">Monthly Summary</p>
+        <h1 className="ff-title mt-2 text-2xl">סיכום חודשי</h1>
+        <p className="mt-1 text-[var(--text-2)]">מעקב תזרים מזומנים לפי {labels.short}</p>
       </div>
 
       <MonthlySummaryView

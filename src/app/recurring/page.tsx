@@ -108,9 +108,10 @@ export default async function RecurringPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-gray-900">הוצאות קבועות</h1>
-        <p className="text-gray-600 mt-1">
+      <div className="ff-card ff-card-pad">
+        <p className="ff-eyebrow">Recurring</p>
+        <h1 className="ff-title mt-2 text-2xl">הוצאות קבועות</h1>
+        <p className="mt-1 text-[var(--text-2)]">
           {transactions.length} תנועות שסומנו כקבועות בהיסטוריה · חישוב בסיס הכנסה לפי 12 {periodMode === 'billing' ? 'מחזורים' : 'חודשים'} אחרונים
         </p>
       </div>

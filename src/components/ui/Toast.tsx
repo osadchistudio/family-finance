@@ -20,17 +20,17 @@ const icons = {
 };
 
 const styles = {
-  success: 'bg-green-50 border-green-200 text-green-800',
-  error: 'bg-red-50 border-red-200 text-red-800',
-  info: 'bg-blue-50 border-blue-200 text-blue-800',
-  learning: 'bg-purple-50 border-purple-200 text-purple-800',
+  success: 'bg-[var(--live-bg)] border-[var(--live-bar)] text-[var(--live-fg)]',
+  error: 'bg-[var(--crit-bg)] border-[var(--crit-bar)] text-[var(--crit-fg)]',
+  info: 'bg-[var(--pub-bg)] border-[var(--pub-bar)] text-[var(--pub-fg)]',
+  learning: 'bg-[var(--pen-bg)] border-[var(--pen-bar)] text-[var(--pen-fg)]',
 };
 
 const iconStyles = {
-  success: 'text-green-500',
-  error: 'text-red-500',
-  info: 'text-blue-500',
-  learning: 'text-purple-500',
+  success: 'text-[var(--live-fg)]',
+  error: 'text-[var(--crit-fg)]',
+  info: 'text-[var(--pub-fg)]',
+  learning: 'text-[var(--pen-fg)]',
 };
 
 export function Toast({ message, type, onClose, duration = 4000 }: ToastProps) {
@@ -52,7 +52,7 @@ export function Toast({ message, type, onClose, duration = 4000 }: ToastProps) {
       className={`
         fixed bottom-4 left-4 z-50
         flex items-center gap-3 px-4 py-3
-        border rounded-lg shadow-lg
+        border rounded-[var(--r-lg)] shadow-[0_12px_32px_-8px_rgba(31,27,20,0.25)]
         transform transition-all duration-300
         ${styles[type]}
         ${isVisible ? 'translate-y-0 opacity-100' : 'translate-y-2 opacity-0'}

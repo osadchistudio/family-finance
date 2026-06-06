@@ -119,18 +119,19 @@ export default async function TipsPage() {
   const tips = await generateTips(periodMode);
 
   const iconColors = {
-    overspend: 'text-red-600 bg-red-50',
-    underspend: 'text-yellow-600 bg-yellow-50',
-    warning: 'text-orange-600 bg-orange-50',
-    positive: 'text-green-600 bg-green-50',
-    general: 'text-blue-600 bg-blue-50'
+    overspend: 'ff-icon-critical',
+    underspend: 'ff-icon-pending',
+    warning: 'ff-icon-pending',
+    positive: 'ff-icon-live',
+    general: 'ff-icon-pub'
   };
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-gray-900">טיפים לחיסכון</h1>
-        <p className="text-gray-600 mt-1">
+      <div className="ff-card ff-card-pad">
+        <p className="ff-eyebrow">Tips</p>
+        <h1 className="ff-title mt-2 text-2xl">טיפים לחיסכון</h1>
+        <p className="mt-1 text-[var(--text-2)]">
           המלצות מותאמות אישית בהתאם לדפוסי ההוצאות שלך ({periodMode === 'billing' ? 'מחזור 10-10' : 'חודש קלנדרי'})
         </p>
       </div>
@@ -142,15 +143,15 @@ export default async function TipsPage() {
           return (
             <div
               key={index}
-              className="bg-white rounded-xl shadow-sm p-5"
+              className="ff-card p-5"
             >
               <div className="flex gap-4">
-                <div className={`p-3 rounded-full ${colorClass} shrink-0`}>
+                <div className={`ff-icon-shell h-12 w-12 ${colorClass} shrink-0`}>
                   <span className="text-2xl">{tip.icon}</span>
                 </div>
                 <div>
-                  <h3 className="font-semibold text-gray-900 mb-1">{tip.title}</h3>
-                  <p className="text-sm text-gray-600">{tip.description}</p>
+                  <h3 className="mb-1 font-semibold text-[var(--text-1)]">{tip.title}</h3>
+                  <p className="text-sm text-[var(--text-2)]">{tip.description}</p>
                 </div>
               </div>
             </div>
@@ -158,9 +159,9 @@ export default async function TipsPage() {
         })}
       </div>
 
-      <div className="bg-blue-50 rounded-xl p-6">
-        <h3 className="font-semibold text-blue-900 mb-2">כללי זהב לחיסכון</h3>
-        <ul className="space-y-2 text-sm text-blue-800">
+      <div className="ff-muted-panel p-6">
+        <h3 className="mb-2 font-semibold text-[var(--text-1)]">כללי זהב לחיסכון</h3>
+        <ul className="space-y-2 text-sm text-[var(--text-2)]">
           <li className="flex items-start gap-2">
             <span>•</span>
             <span>שמור לפחות 10% מההכנסה החודשית כחיסכון</span>

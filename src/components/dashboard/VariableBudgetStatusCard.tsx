@@ -51,14 +51,14 @@ function formatPercent(value: number) {
 export function VariableBudgetStatusCard({ status }: VariableBudgetStatusCardProps) {
   if (!status.hasPlan) {
     return (
-      <div className="bg-white rounded-xl shadow-sm p-4 sm:p-6 border border-blue-100">
+      <div className="ff-card ff-card-pad border-[var(--pub-bg)]">
         <div className="flex items-start justify-between gap-3">
         <div>
-          <h3 className="text-base sm:text-lg font-semibold text-gray-900">עמידה בתקציב משתנות</h3>
-          <p className="text-sm text-gray-500 mt-1">תקופה נוכחית: {status.periodLabel}</p>
-          <p className="text-sm text-gray-600 mt-3">עדיין לא הוגדר תקציב משתנות לתקופה הזו, ולכן אין תחזית שימושית לקצב הנוכחי</p>
+          <h3 className="ff-title text-base sm:text-lg">עמידה בתקציב משתנות</h3>
+          <p className="mt-1 text-sm text-[var(--text-2)]">תקופה נוכחית: {status.periodLabel}</p>
+          <p className="mt-3 text-sm text-[var(--text-2)]">עדיין לא הוגדר תקציב משתנות לתקופה הזו, ולכן אין תחזית שימושית לקצב הנוכחי</p>
         </div>
-          <div className="p-2.5 rounded-full bg-blue-50 text-blue-600">
+          <div className="ff-icon-shell ff-icon-pub h-10 w-10">
             <Target className="h-5 w-5" />
           </div>
         </div>
@@ -66,7 +66,7 @@ export function VariableBudgetStatusCard({ status }: VariableBudgetStatusCardPro
         <div className="mt-4">
           <Link
             href="/monthly-summary"
-            className="inline-flex items-center justify-center px-4 py-2 rounded-lg bg-blue-600 text-white text-sm font-medium hover:bg-blue-700 transition-colors"
+            className="ff-button-primary"
           >
             הגדר תקציב חודשי
           </Link>
@@ -81,10 +81,10 @@ export function VariableBudgetStatusCard({ status }: VariableBudgetStatusCardPro
   const projectedProgressWidth = Math.max(0, Math.min(100, status.projectedUtilizationPercent));
   const forecastToneClass =
     status.paceStatus === 'over'
-      ? 'border-red-200 bg-red-50 text-red-700'
+      ? 'border-[var(--crit-bg)] bg-[var(--crit-bg)] text-[var(--crit-fg)]'
       : status.paceStatus === 'warning'
-        ? 'border-amber-200 bg-amber-50 text-amber-700'
-        : 'border-green-200 bg-green-50 text-green-700';
+        ? 'border-[var(--pen-bg)] bg-[var(--pen-bg)] text-[var(--pen-fg)]'
+        : 'border-[var(--live-bg)] bg-[var(--live-bg)] text-[var(--live-fg)]';
   const forecastTitle =
     status.paceStatus === 'over'
       ? 'בקצב הנוכחי צפויה חריגה'
@@ -99,43 +99,43 @@ export function VariableBudgetStatusCard({ status }: VariableBudgetStatusCardPro
         : 'התחזית הנוכחית מראה שסביר שתסיים את התקופה בתוך המסגרת המתוכננת';
 
   return (
-    <div className="bg-white rounded-xl shadow-sm p-4 sm:p-6 border border-gray-100">
+    <div className="ff-card ff-card-pad">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <h3 className="text-base sm:text-lg font-semibold text-gray-900">עמידה בתקציב משתנות</h3>
-          <p className="text-sm text-gray-500 mt-1">תקופה נוכחית: {status.periodLabel}</p>
+          <h3 className="ff-title text-base sm:text-lg">עמידה בתקציב משתנות</h3>
+          <p className="mt-1 text-sm text-[var(--text-2)]">תקופה נוכחית: {status.periodLabel}</p>
         </div>
-        <div className="p-2.5 rounded-full bg-indigo-50 text-indigo-600">
+        <div className="ff-icon-shell ff-icon-pub h-10 w-10">
           <Target className="h-5 w-5" />
         </div>
       </div>
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mt-4">
-        <div className="rounded-lg border border-gray-100 p-3">
-          <p className="text-xs text-gray-500">תקציב</p>
-          <p className="text-lg font-bold text-gray-900 mt-1">{formatCurrency(status.plannedTotal)}</p>
+        <div className="ff-subtle-card p-3">
+          <p className="ff-label">תקציב</p>
+          <p className="ff-number mt-1 text-lg font-semibold">{formatCurrency(status.plannedTotal)}</p>
         </div>
-        <div className="rounded-lg border border-gray-100 p-3">
-          <p className="text-xs text-gray-500">הוצאות בפועל</p>
-          <p className="text-lg font-bold text-red-600 mt-1">{formatCurrency(status.actualTotal)}</p>
+        <div className="ff-subtle-card p-3">
+          <p className="ff-label">הוצאות בפועל</p>
+          <p className="ff-number mt-1 text-lg font-semibold text-[var(--crit-fg)]">{formatCurrency(status.actualTotal)}</p>
         </div>
-        <div className="rounded-lg border border-gray-100 p-3">
-          <p className="text-xs text-gray-500">מרווח נותר</p>
-          <p className={`text-lg font-bold mt-1 ${status.remainingTotal >= 0 ? 'text-green-600' : 'text-red-600'}`}>
+        <div className="ff-subtle-card p-3">
+          <p className="ff-label">מרווח נותר</p>
+          <p className={`ff-number mt-1 text-lg font-semibold ${status.remainingTotal >= 0 ? 'text-[var(--live-fg)]' : 'text-[var(--crit-fg)]'}`}>
             {status.remainingTotal >= 0 ? '' : '-'}{formatCurrency(Math.abs(status.remainingTotal))}
           </p>
         </div>
-        <div className="rounded-lg border border-gray-100 p-3">
-          <p className="text-xs text-gray-500">ניצול עד כה</p>
-          <p className={`text-lg font-bold mt-1 ${status.utilizationPercent > 100 ? 'text-red-600' : 'text-gray-900'}`}>
+        <div className="ff-subtle-card p-3">
+          <p className="ff-label">ניצול עד כה</p>
+          <p className={`ff-number mt-1 text-lg font-semibold ${status.utilizationPercent > 100 ? 'text-[var(--crit-fg)]' : 'text-[var(--text-1)]'}`}>
             {formatPercent(status.utilizationPercent)}
           </p>
         </div>
       </div>
 
-      <div className="mt-3 h-2 w-full rounded-full bg-gray-100 overflow-hidden">
+      <div className="ff-progress-track mt-3">
         <div
-          className={`h-full transition-all ${status.utilizationPercent > 100 ? 'bg-red-500' : status.utilizationPercent >= 85 ? 'bg-amber-500' : 'bg-green-500'}`}
+          className={`ff-progress-fill ${status.utilizationPercent > 100 ? 'bg-[var(--crit-bar)]' : status.utilizationPercent >= 85 ? 'bg-[var(--pen-bar)]' : 'bg-[var(--live-bar)]'}`}
           style={{ width: `${progressWidth}%` }}
         />
       </div>
@@ -146,36 +146,36 @@ export function VariableBudgetStatusCard({ status }: VariableBudgetStatusCardPro
             <p className="text-sm font-semibold">{forecastTitle}</p>
             <p className="mt-1 text-xs opacity-90">{forecastDescription}</p>
           </div>
-          <div className="rounded-full bg-white/80 px-3 py-1 text-xs font-semibold">
+          <div className="rounded-full bg-[var(--surface-raised)] px-3 py-1 text-xs font-semibold">
             עוד {status.remainingDays} ימים
           </div>
         </div>
 
         <div className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
-          <div className="rounded-lg border border-white/60 bg-white/70 p-3">
-            <p className="text-xs text-gray-500">תחזית סוף תקופה</p>
-            <p className="mt-1 text-lg font-bold text-gray-900">{formatCurrency(status.projectedTotal)}</p>
+          <div className="rounded-[var(--r-lg)] border border-white/60 bg-[var(--surface-raised)] p-3">
+            <p className="ff-label">תחזית סוף תקופה</p>
+            <p className="ff-number mt-1 text-lg font-semibold">{formatCurrency(status.projectedTotal)}</p>
           </div>
-          <div className="rounded-lg border border-white/60 bg-white/70 p-3">
-            <p className="text-xs text-gray-500">פער צפוי מול התקציב</p>
-            <p className={`mt-1 text-lg font-bold ${status.projectedRemaining >= 0 ? 'text-green-600' : 'text-red-600'}`}>
+          <div className="rounded-[var(--r-lg)] border border-white/60 bg-[var(--surface-raised)] p-3">
+            <p className="ff-label">פער צפוי מול התקציב</p>
+            <p className={`ff-number mt-1 text-lg font-semibold ${status.projectedRemaining >= 0 ? 'text-[var(--live-fg)]' : 'text-[var(--crit-fg)]'}`}>
               {status.projectedRemaining >= 0 ? '' : '-'}
               {formatCurrency(Math.abs(status.projectedRemaining))}
             </p>
           </div>
-          <div className="rounded-lg border border-white/60 bg-white/70 p-3">
-            <p className="text-xs text-gray-500">קצב משתנות יומי</p>
-            <p className="mt-1 text-lg font-bold text-gray-900">{formatCurrency(status.averageDailyActual)}</p>
+          <div className="rounded-[var(--r-lg)] border border-white/60 bg-[var(--surface-raised)] p-3">
+            <p className="ff-label">קצב משתנות יומי</p>
+            <p className="ff-number mt-1 text-lg font-semibold">{formatCurrency(status.averageDailyActual)}</p>
           </div>
-          <div className="rounded-lg border border-white/60 bg-white/70 p-3">
-            <p className="text-xs text-gray-500">מסגרת יומית נותרת</p>
+          <div className="rounded-[var(--r-lg)] border border-white/60 bg-[var(--surface-raised)] p-3">
+            <p className="ff-label">מסגרת יומית נותרת</p>
             <p
-              className={`mt-1 text-lg font-bold ${
+              className={`ff-number mt-1 text-lg font-semibold ${
                 status.plannedDailyAllowanceRemaining === null
-                  ? 'text-gray-900'
+                  ? 'text-[var(--text-1)]'
                   : status.plannedDailyAllowanceRemaining >= 0
-                    ? 'text-green-600'
-                    : 'text-red-600'
+                    ? 'text-[var(--live-fg)]'
+                    : 'text-[var(--crit-fg)]'
               }`}
             >
               {status.plannedDailyAllowanceRemaining === null
@@ -187,26 +187,26 @@ export function VariableBudgetStatusCard({ status }: VariableBudgetStatusCardPro
           </div>
         </div>
 
-        <div className="mt-3 h-2 w-full rounded-full bg-white/70 overflow-hidden">
+        <div className="ff-progress-track mt-3 bg-[var(--surface-raised)]">
           <div
-            className={`h-full transition-all ${
+            className={`ff-progress-fill ${
               status.projectedUtilizationPercent > 100
-                ? 'bg-red-500'
+                ? 'bg-[var(--crit-bar)]'
                 : status.projectedUtilizationPercent >= 90
-                  ? 'bg-amber-500'
-                  : 'bg-green-500'
+                  ? 'bg-[var(--pen-bar)]'
+                  : 'bg-[var(--live-bar)]'
             }`}
             style={{ width: `${projectedProgressWidth}%` }}
           />
         </div>
-        <p className="mt-2 text-xs text-gray-600">
+        <p className="mt-2 text-xs text-[var(--text-2)]">
           התחזית מבוססת על {status.elapsedDays} ימים שכבר עברו מתוך {status.totalDays} בתקופה · שימוש צפוי {formatPercent(status.projectedUtilizationPercent)}
         </p>
       </div>
 
       {hasAlerts ? (
-        <div className="mt-4 rounded-lg border border-amber-200 bg-amber-50 p-3">
-          <div className="flex items-center gap-2 text-amber-800 mb-2">
+        <div className="mt-4 rounded-[var(--r-lg)] border border-[var(--pen-bg)] bg-[var(--pen-bg)] p-3">
+          <div className="mb-2 flex items-center gap-2 text-[var(--pen-fg)]">
             <AlertTriangle className="h-4 w-4" />
             <p className="text-sm font-medium">
               התראות בזמן אמת · {status.overCount} חריגה · {status.warningCount} מתקרב לתקרה
@@ -215,21 +215,21 @@ export function VariableBudgetStatusCard({ status }: VariableBudgetStatusCardPro
           <div className="space-y-2">
             {visibleAlerts.map((alert) => (
               <div key={alert.categoryId} className="flex items-center justify-between gap-2 text-sm">
-                <p className="text-gray-800 truncate">
+                <p className="truncate text-[var(--text-1)]">
                   {alert.categoryIcon} {alert.categoryName}
                 </p>
-                <p className={`shrink-0 font-medium ${alert.severity === 'over' ? 'text-red-600' : 'text-amber-700'}`}>
+                <p className={`ff-number shrink-0 font-medium ${alert.severity === 'over' ? 'text-[var(--crit-fg)]' : 'text-[var(--pen-fg)]'}`}>
                   {formatCurrency(alert.actual)} / {formatCurrency(alert.planned)}
                 </p>
               </div>
             ))}
             {status.alerts.length > visibleAlerts.length && (
-              <p className="text-xs text-amber-700">ועוד {status.alerts.length - visibleAlerts.length} קטגוריות</p>
+              <p className="text-xs text-[var(--pen-fg)]">ועוד {status.alerts.length - visibleAlerts.length} קטגוריות</p>
             )}
           </div>
         </div>
       ) : (
-        <div className="mt-4 rounded-lg border border-green-200 bg-green-50 p-3 flex items-center gap-2 text-green-700">
+        <div className="mt-4 flex items-center gap-2 rounded-[var(--r-lg)] border border-[var(--live-bg)] bg-[var(--live-bg)] p-3 text-[var(--live-fg)]">
           <CheckCircle2 className="h-4 w-4" />
           <p className="text-sm">כרגע אין קטגוריות משתנות שחורגות או מתקרבות לתקרה שהוגדרה</p>
         </div>
@@ -238,12 +238,12 @@ export function VariableBudgetStatusCard({ status }: VariableBudgetStatusCardPro
       <div className="mt-4 flex items-center justify-between gap-3">
         <Link
           href="/monthly-summary"
-          className="inline-flex items-center justify-center px-4 py-2 rounded-lg border border-blue-200 text-blue-700 text-sm font-medium hover:bg-blue-50 transition-colors"
+          className="ff-button-secondary"
         >
           ניהול תקציב משתנות
         </Link>
         {status.updatedAt && (
-          <p className="text-xs text-gray-400">
+          <p className="text-xs text-[var(--text-3)]">
             עודכן: {new Date(status.updatedAt).toLocaleDateString('he-IL')}
           </p>
         )}

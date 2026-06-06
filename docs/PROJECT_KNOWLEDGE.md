@@ -1,6 +1,6 @@
 # Family Finance - Project Knowledge
 
-Last updated: 2026-05-17
+Last updated: 2026-06-07
 
 ## Scope (Canonical)
 This document is **only** for the `family-finance` web application
@@ -53,6 +53,7 @@ Out of scope:
 - `AUTH_USERNAME`
 - `AUTH_PASSWORD_SHA256`
 - `AUTH_COOKIE_TOKEN`
+- `LOCAL_AUTH_BYPASS` (local development only; ignored in production)
 - `SUPABASE_URL` (optional if `SUPABASE_PROJECT_REF` is set; required for receipt-image storage when project ref is not available)
 - `SUPABASE_SERVICE_ROLE_KEY` (optional for the main app, required when receipt-image storage backend is `supabase`)
 - `SUPABASE_RECEIPTS_BUCKET` (optional for the main app, required when receipt-image storage backend is `supabase`)
@@ -60,6 +61,81 @@ Out of scope:
 - `SUPABASE_MANAGEMENT_TOKEN` (optional, for auto-recovery)
 
 ## Recent changes
+
+### 2026-06-07 - Added local-only auth bypass
+Why:
+- Local development needed a way to open the app without entering the password on every session
+- The bypass had to be safe for production and explicit in local configuration
+
+What changed:
+- Added `LOCAL_AUTH_BYPASS=true` to the local `.env`
+- Added `isLocalAuthBypassEnabled()` so the bypass only works when `NODE_ENV !== 'production'`
+- Updated middleware to allow protected pages and APIs when the local bypass is enabled
+- Updated `/login` to redirect to `/` when the local bypass is enabled, instead of showing the password form
+- Added root ignore rules so `.env`, `.next`, `next-env.d.ts`, `node_modules`, and local logs are not accidentally committed
+
+Files touched:
+- `/.env` (local only, not committed)
+- `/.gitignore`
+- `/src/lib/auth.ts`
+- `/src/middleware.ts`
+- `/src/app/login/page.tsx`
+- `/docs/PROJECT_KNOWLEDGE.md`
+
+Deploy/runtime impact:
+- Local dev only
+- No DB migration
+- Production remains password-protected because the bypass function returns `false` when `NODE_ENV === 'production'`
+- Requires restarting `npm run dev` after changing `.env`
+- `.env` remains local-only and is now explicitly ignored by git
+- Browser verification confirmed `/login` redirects to `/` locally and renders the dashboard without a password
+- Local pages still need the PostgreSQL database from `DATABASE_URL`; if that DB is not running, protected pages open but show Prisma `ECONNREFUSED` fallback/errors
+
+### 2026-06-07 - Applied warm-neutral design system to core UI
+Why:
+- The app needed to adopt the provided `Design-System.html` handoff instead of continuing to use generic white/gray/blue Tailwind surfaces
+- The finance UI benefits from calmer operational styling: warm surfaces, subtle borders, muted semantic status colors, flatter cards, and compact action controls
+
+What changed:
+- Added global design tokens and reusable UI utility classes for surfaces, cards, labels, buttons, pills, icons, progress bars, and semantic tones
+- Updated the app shell, desktop/mobile navigation, login screen, dashboard cards, dashboard charts, upload flow, shared modal/toast/scroll controls, and primary page headers to use the new warm-neutral design language
+- Kept Rubik as the product font because it supports the Hebrew interface well; the handoff's Inter typography is represented through spacing, weights, numeric styles, and component sizing rather than replacing Hebrew typography
+
+Files touched:
+- `/src/app/globals.css`
+- `/src/app/layout.tsx`
+- `/src/app/page.tsx`
+- `/src/app/transactions/page.tsx`
+- `/src/app/upload/page.tsx`
+- `/src/app/monthly-summary/page.tsx`
+- `/src/app/recurring/page.tsx`
+- `/src/app/tips/page.tsx`
+- `/src/app/categories/page.tsx`
+- `/src/app/settings/page.tsx`
+- `/src/components/LayoutShell.tsx`
+- `/src/components/Sidebar.tsx`
+- `/src/components/auth/LoginForm.tsx`
+- `/src/components/dashboard/SummaryCard.tsx`
+- `/src/components/dashboard/CurrentPeriodStatusCard.tsx`
+- `/src/components/dashboard/SmartNudgesCard.tsx`
+- `/src/components/dashboard/CurrentActionItemsCard.tsx`
+- `/src/components/dashboard/VariableBudgetStatusCard.tsx`
+- `/src/components/dashboard/ExpenseChart.tsx`
+- `/src/components/dashboard/CategoryPieChart.tsx`
+- `/src/components/dashboard/RecentTransactions.tsx`
+- `/src/components/upload/FileUploadZone.tsx`
+- `/src/components/upload/RecentUploadsList.tsx`
+- `/src/components/ui/ConfirmModal.tsx`
+- `/src/components/ui/Toast.tsx`
+- `/src/components/ui/ScrollToTopButton.tsx`
+- `/docs/PROJECT_KNOWLEDGE.md`
+
+Deploy/runtime impact:
+- Normal deploy
+- No DB migration
+- `npm run build` passes
+- `npm run lint` still fails on pre-existing non-UI lint errors in `/src/app/api/transactions/[id]/description/route.ts` and `/src/services/parsers/pdfText.ts`
+- Browser verification covered the login route at desktop and mobile widths; authenticated dashboard pages compile successfully but were not visually opened because the local browser redirected to `/login`
 
 ### 2026-05-17 - Fixed similar-category propagation from uncategorized rows
 Why:

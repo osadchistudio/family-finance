@@ -69,13 +69,13 @@ export function Sidebar() {
           <Link
             key={item.name}
             href={item.href}
-            className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors ${
+            className={`flex h-10 items-center gap-3 rounded-[var(--r-md)] px-3 text-sm font-medium transition-colors ${
               isActive
-                ? 'bg-blue-50 text-blue-700'
-                : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900'
+                ? 'bg-[var(--surface-sunken)] text-[var(--text-1)]'
+                : 'text-[var(--text-2)] hover:bg-[rgba(31,27,20,0.04)] hover:text-[var(--text-1)]'
             }`}
           >
-            <item.icon className="h-5 w-5" />
+            <item.icon className={`h-4 w-4 ${isActive ? 'text-[var(--text-1)]' : 'text-[var(--text-2)]'}`} />
             {item.name}
           </Link>
         );
@@ -91,12 +91,15 @@ export function Sidebar() {
   return (
     <>
       {/* Mobile top bar */}
-      <div className="lg:hidden fixed top-0 inset-x-0 z-40 h-16 bg-white border-b shadow-sm">
+      <div className="lg:hidden fixed top-0 inset-x-0 z-40 h-16 border-b border-[var(--border-subtle)] bg-[var(--surface-raised)] backdrop-blur">
         <div className="h-full px-4 flex items-center justify-between">
-          <h1 className="text-lg font-bold text-gray-800">ניהול הוצאות</h1>
+          <div>
+            <p className="ff-eyebrow">Family Finance</p>
+            <h1 className="text-base font-semibold tracking-[-0.01em] text-[var(--text-1)]">ניהול הוצאות</h1>
+          </div>
           <button
             onClick={() => setMobileOpen(true)}
-            className="p-2 rounded-lg hover:bg-gray-100 text-gray-700"
+            className="ff-icon-shell h-9 w-9 hover:bg-[var(--surface-sunken)]"
             aria-label="פתח תפריט"
           >
             <Menu className="h-5 w-5" />
@@ -107,7 +110,7 @@ export function Sidebar() {
       {/* Mobile overlay */}
       {mobileOpen && (
         <button
-          className="lg:hidden fixed inset-0 z-50 bg-black/35"
+          className="lg:hidden fixed inset-0 z-50 bg-[rgba(31,27,20,0.38)]"
           onClick={() => setMobileOpen(false)}
           aria-label="סגור תפריט"
         />
@@ -115,31 +118,34 @@ export function Sidebar() {
 
       {/* Mobile drawer */}
       <aside
-        className={`lg:hidden fixed left-0 top-0 z-[60] h-screen w-[82%] max-w-72 bg-white border-r shadow-xl transform transition-transform duration-200 ${
+        className={`lg:hidden fixed left-0 top-0 z-[60] h-screen w-[82%] max-w-72 border-r border-[var(--border-default)] bg-[var(--surface-raised)] shadow-[0_24px_64px_-16px_rgba(31,27,20,0.28)] transform transition-transform duration-200 ${
           mobileOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
         <div className="flex h-full flex-col">
-          <div className="flex h-16 items-center justify-between px-4 border-b">
-            <h2 className="text-lg font-bold text-gray-800">ניהול הוצאות</h2>
+          <div className="flex h-16 items-center justify-between border-b border-[var(--border-subtle)] px-4">
+            <div>
+              <p className="ff-eyebrow">Family Finance</p>
+              <h2 className="text-base font-semibold tracking-[-0.01em] text-[var(--text-1)]">ניהול הוצאות</h2>
+            </div>
             <button
               onClick={() => setMobileOpen(false)}
-              className="p-2 rounded-lg hover:bg-gray-100 text-gray-700"
+              className="ff-icon-shell h-9 w-9 hover:bg-[var(--surface-sunken)]"
               aria-label="סגור תפריט"
             >
               <X className="h-5 w-5" />
             </button>
           </div>
           {renderNavContent(secondaryNavigation)}
-          <div className="border-t p-4 space-y-3">
+          <div className="space-y-3 border-t border-[var(--border-subtle)] p-4">
             <button
               onClick={handleLogout}
-              className="w-full flex items-center justify-center gap-2 px-3 py-2 text-sm text-gray-600 border border-gray-200 rounded-lg hover:bg-gray-50"
+              className="ff-button-secondary w-full"
             >
               <LogOut className="h-4 w-4" />
               התנתק
             </button>
-            <p className="text-xs text-gray-500 text-center">
+            <p className="text-center text-xs text-[var(--text-3)]">
               Family Finance v1.0
             </p>
           </div>
@@ -147,7 +153,7 @@ export function Sidebar() {
       </aside>
 
       {/* Mobile bottom navigation */}
-      <nav className="lg:hidden fixed bottom-0 inset-x-0 z-40 border-t bg-white/95 backdrop-blur supports-[backdrop-filter]:bg-white/90 px-1 py-1 pb-[max(0.25rem,env(safe-area-inset-bottom))]">
+      <nav className="lg:hidden fixed bottom-0 inset-x-0 z-40 border-t border-[var(--border-subtle)] bg-[var(--surface-raised)] px-1 py-1 pb-[max(0.25rem,env(safe-area-inset-bottom))] backdrop-blur">
         <ul className="grid grid-cols-4 gap-1">
           {mobileBottomNavigation.map((item) => {
             const isActive = isBottomNavItemActive(item.href);
@@ -155,39 +161,42 @@ export function Sidebar() {
               <li key={item.href}>
                 <Link
                   href={item.href}
-                className={`flex min-h-[4.5rem] flex-col items-center justify-center rounded-lg px-1 py-2 text-center transition-colors ${
-                  isActive
-                    ? 'bg-blue-50 text-blue-700'
-                    : 'text-gray-500 hover:bg-gray-50 hover:text-gray-700'
-                }`}
-              >
-                <item.icon className="h-4 w-4" />
-                <span className="mt-1 max-w-full whitespace-normal text-[10px] font-medium leading-tight">
-                  {item.name}
-                </span>
-              </Link>
-            </li>
-          );
+                  className={`flex min-h-[4.5rem] flex-col items-center justify-center rounded-[var(--r-md)] px-1 py-2 text-center transition-colors ${
+                    isActive
+                      ? 'bg-[var(--surface-sunken)] text-[var(--text-1)]'
+                      : 'text-[var(--text-2)] hover:bg-[rgba(31,27,20,0.04)] hover:text-[var(--text-1)]'
+                  }`}
+                >
+                  <item.icon className="h-4 w-4" />
+                  <span className="mt-1 max-w-full whitespace-normal text-[10px] font-medium leading-tight">
+                    {item.name}
+                  </span>
+                </Link>
+              </li>
+            );
           })}
         </ul>
       </nav>
 
       {/* Desktop sidebar */}
-      <aside className="hidden lg:block fixed right-0 top-0 z-40 h-screen w-64 bg-white shadow-lg border-l">
+      <aside className="hidden lg:block fixed right-0 top-0 z-40 h-screen w-64 border-l border-[var(--border-subtle)] bg-[var(--surface-raised)] backdrop-blur">
         <div className="flex h-full flex-col">
-          <div className="flex h-16 items-center justify-center border-b">
-            <h1 className="text-xl font-bold text-gray-800">ניהול הוצאות</h1>
+          <div className="flex h-20 items-center border-b border-[var(--border-subtle)] px-6">
+            <div>
+              <p className="ff-eyebrow">Family Finance</p>
+              <h1 className="mt-1 text-xl font-semibold tracking-[-0.02em] text-[var(--text-1)]">ניהול הוצאות</h1>
+            </div>
           </div>
           {renderNavContent([...primaryNavigation, ...secondaryNavigation])}
-          <div className="border-t p-4 space-y-3">
+          <div className="space-y-3 border-t border-[var(--border-subtle)] p-4">
             <button
               onClick={handleLogout}
-              className="w-full flex items-center justify-center gap-2 px-3 py-2 text-sm text-gray-600 border border-gray-200 rounded-lg hover:bg-gray-50"
+              className="ff-button-secondary w-full"
             >
               <LogOut className="h-4 w-4" />
               התנתק
             </button>
-            <p className="text-xs text-gray-500 text-center">
+            <p className="text-center text-xs text-[var(--text-3)]">
               Family Finance v1.0
             </p>
           </div>

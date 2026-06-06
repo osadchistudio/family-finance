@@ -665,11 +665,14 @@ export default async function HomePage() {
   const smartNudges = await getSmartNudgesStatus(periodMode, currentPeriodStatus, budgetStatus);
 
   return (
-    <div className="space-y-4 sm:space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-        <h1 className="text-2xl font-bold text-gray-900">לוח בקרה</h1>
-        <div className="text-sm text-gray-500 text-left">
-          <p>{dayjs().format('DD/MM/YYYY')}</p>
+    <div className="space-y-5 sm:space-y-6">
+      <div className="ff-card ff-card-pad flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <p className="ff-eyebrow">Dashboard</p>
+          <h1 className="ff-title mt-2 text-3xl">לוח בקרה</h1>
+        </div>
+        <div className="text-sm text-[var(--text-2)] sm:text-left">
+          <p className="ff-number text-base font-semibold">{dayjs().format('DD/MM/YYYY')}</p>
           <p>
             ממוצע לפי {analytics.periodsUsedForAverageCount} {periodMode === 'billing' ? 'מחזורים' : 'חודשים'} ({analytics.periodLabel})
             {analytics.incompletePeriodsWithDataCount > 0 && ` · ${analytics.incompletePeriodsWithDataCount} תקופות חלקיות לא נכללו`}

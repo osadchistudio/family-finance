@@ -228,19 +228,20 @@ export default function SettingsPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-gray-900">הגדרות</h1>
-        <p className="text-gray-600 mt-1">ניהול הגדרות המערכת</p>
+      <div className="ff-card ff-card-pad">
+        <p className="ff-eyebrow">Settings</p>
+        <h1 className="ff-title mt-2 text-2xl">הגדרות</h1>
+        <p className="mt-1 text-[var(--text-2)]">ניהול הגדרות המערכת</p>
       </div>
 
-      <div className="bg-white rounded-xl shadow-sm p-6 max-w-2xl">
+      <div className="ff-card max-w-2xl p-6">
         <div className="flex items-center gap-3 mb-6">
-          <div className="p-3 bg-purple-100 rounded-lg">
-            <Key className="h-6 w-6 text-purple-600" />
+          <div className="ff-icon-shell ff-icon-pub h-12 w-12">
+            <Key className="h-6 w-6" />
           </div>
           <div>
-            <h2 className="text-lg font-semibold text-gray-900">מפתח API של OpenAI</h2>
-            <p className="text-sm text-gray-500">
+            <h2 className="ff-title text-lg">מפתח API של OpenAI</h2>
+            <p className="text-sm text-[var(--text-2)]">
               משמש לזיהוי אוטומטי חכם של עסקים באמצעות GPT-5-mini
             </p>
           </div>
@@ -248,12 +249,12 @@ export default function SettingsPage() {
 
         {isLoading ? (
           <div className="flex items-center justify-center py-8">
-            <Loader2 className="h-6 w-6 animate-spin text-gray-400" />
+            <Loader2 className="h-6 w-6 animate-spin text-[var(--text-3)]" />
           </div>
         ) : (
           <div className="space-y-4">
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
+              <label className="mb-2 block text-sm font-medium text-[var(--text-2)]">
                 מפתח API
               </label>
               <div className="relative">
@@ -262,24 +263,24 @@ export default function SettingsPage() {
                   value={apiKey}
                   onChange={(e) => setApiKey(e.target.value)}
                   placeholder="sk-proj-..."
-                  className="w-full px-4 py-3 pr-12 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-purple-500 font-mono text-sm"
+                  className="w-full rounded-[var(--r-md)] border border-[var(--border-default)] bg-[var(--surface-raised)] px-4 py-3 pr-12 font-mono text-sm text-[var(--text-1)] outline-none focus:border-[var(--brand)] focus:ring-2 focus:ring-[var(--surface-sunken)]"
                   dir="ltr"
                 />
                 <button
                   type="button"
                   onClick={() => setShowKey(!showKey)}
-                  className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
+                  className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-3)] hover:text-[var(--text-1)]"
                 >
                   {showKey ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
                 </button>
               </div>
-              <p className="mt-2 text-xs text-gray-500">
+              <p className="mt-2 text-xs text-[var(--text-3)]">
                 ניתן להשיג מפתח ב-{' '}
                 <a
                   href="https://platform.openai.com/api-keys"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-purple-600 hover:underline"
+                  className="font-medium text-[var(--text-1)] hover:underline"
                 >
                   platform.openai.com
                 </a>
@@ -287,8 +288,8 @@ export default function SettingsPage() {
             </div>
 
             {message && (
-              <div className={`flex items-center gap-2 p-3 rounded-lg ${
-                message.type === 'success' ? 'bg-green-50 text-green-700' : 'bg-red-50 text-red-700'
+              <div className={`flex items-center gap-2 rounded-[var(--r-md)] p-3 ${
+                message.type === 'success' ? 'bg-[var(--live-bg)] text-[var(--live-fg)]' : 'bg-[var(--crit-bg)] text-[var(--crit-fg)]'
               }`}>
                 {message.type === 'success' ? (
                   <CheckCircle className="h-5 w-5" />
@@ -307,8 +308,8 @@ export default function SettingsPage() {
                   flex-1 flex items-center justify-center gap-2 px-4 py-3 rounded-lg font-medium
                   transition-colors
                   ${isSaving || !apiKey
-                    ? 'bg-gray-100 text-gray-400 cursor-not-allowed'
-                    : 'bg-purple-600 text-white hover:bg-purple-700'
+                    ? 'bg-[var(--surface-sunken)] text-[var(--text-3)] cursor-not-allowed'
+                    : 'bg-[var(--brand)] text-[var(--surface-raised)] hover:bg-[var(--brand-dark)]'
                   }
                 `}
               >
@@ -324,7 +325,7 @@ export default function SettingsPage() {
                 <button
                   onClick={handleDelete}
                   disabled={isSaving}
-                  className="px-4 py-3 border border-red-300 text-red-600 rounded-lg hover:bg-red-50 transition-colors"
+                  className="rounded-[var(--r-md)] border border-[var(--crit-bg)] px-4 py-3 text-[var(--crit-fg)] transition-colors hover:bg-[var(--crit-bg)]"
                 >
                   מחק
                 </button>
@@ -333,9 +334,9 @@ export default function SettingsPage() {
           </div>
         )}
 
-        <div className="mt-6 p-4 bg-blue-50 rounded-lg">
-          <h3 className="font-medium text-blue-900 mb-2">מידע על אבטחה</h3>
-          <ul className="text-sm text-blue-700 space-y-1">
+        <div className="ff-muted-panel mt-6 p-4">
+          <h3 className="mb-2 font-medium text-[var(--text-1)]">מידע על אבטחה</h3>
+          <ul className="space-y-1 text-sm text-[var(--text-2)]">
             <li>• המפתח נשמר בצורה מוצפנת בשרת</li>
             <li>• המפתח לא נשלח לשום צד שלישי מלבד OpenAI</li>
             <li>• ניתן למחוק את המפתח בכל עת</li>
@@ -343,14 +344,14 @@ export default function SettingsPage() {
         </div>
       </div>
 
-      <div className="bg-white rounded-xl shadow-sm p-6 max-w-2xl">
+      <div className="ff-card max-w-2xl p-6">
         <div className="flex items-center gap-3 mb-6">
-          <div className="p-3 bg-blue-100 rounded-lg">
+          <div className="ff-icon-shell ff-icon-pub h-12 w-12 text-xl">
             <span className="text-xl">📅</span>
           </div>
           <div>
-            <h2 className="text-lg font-semibold text-gray-900">סוג תקופה חודשי</h2>
-            <p className="text-sm text-gray-500">
+            <h2 className="ff-title text-lg">סוג תקופה חודשי</h2>
+            <p className="text-sm text-[var(--text-2)]">
               בחירה זו משפיעה על כל המסכים שמחשבים נתונים חודשיים
             </p>
           </div>
@@ -358,7 +359,7 @@ export default function SettingsPage() {
 
         {isLoadingPeriodMode ? (
           <div className="flex items-center justify-center py-8">
-            <Loader2 className="h-6 w-6 animate-spin text-gray-400" />
+            <Loader2 className="h-6 w-6 animate-spin text-[var(--text-3)]" />
           </div>
         ) : (
           <div className="space-y-4">
@@ -366,33 +367,33 @@ export default function SettingsPage() {
               <button
                 type="button"
                 onClick={() => setPeriodMode('calendar')}
-                className={`border rounded-lg px-4 py-3 text-right transition-colors ${
+                className={`rounded-[var(--r-lg)] border px-4 py-3 text-right transition-colors ${
                   periodMode === 'calendar'
-                    ? 'border-blue-500 bg-blue-50 text-blue-800'
-                    : 'border-gray-200 hover:bg-gray-50 text-gray-700'
+                    ? 'border-[var(--brand)] bg-[var(--surface-sunken)] text-[var(--text-1)]'
+                    : 'border-[var(--border-default)] text-[var(--text-2)] hover:bg-[var(--surface-sunken)]'
                 }`}
               >
                 <p className="font-medium">חודש קלנדרי (1-1)</p>
-                <p className="text-xs mt-1 text-gray-500">חישוב לפי תחילת/סוף חודש רגיל</p>
+                <p className="mt-1 text-xs text-[var(--text-3)]">חישוב לפי תחילת/סוף חודש רגיל</p>
               </button>
 
               <button
                 type="button"
                 onClick={() => setPeriodMode('billing')}
-                className={`border rounded-lg px-4 py-3 text-right transition-colors ${
+                className={`rounded-[var(--r-lg)] border px-4 py-3 text-right transition-colors ${
                   periodMode === 'billing'
-                    ? 'border-blue-500 bg-blue-50 text-blue-800'
-                    : 'border-gray-200 hover:bg-gray-50 text-gray-700'
+                    ? 'border-[var(--brand)] bg-[var(--surface-sunken)] text-[var(--text-1)]'
+                    : 'border-[var(--border-default)] text-[var(--text-2)] hover:bg-[var(--surface-sunken)]'
                 }`}
               >
                 <p className="font-medium">מחזור חיוב (10-10)</p>
-                <p className="text-xs mt-1 text-gray-500">חישוב מ-10 עד 9 בחודש הבא</p>
+                <p className="mt-1 text-xs text-[var(--text-3)]">חישוב מ-10 עד 9 בחודש הבא</p>
               </button>
             </div>
 
             {periodModeMessage && (
-              <div className={`flex items-center gap-2 p-3 rounded-lg ${
-                periodModeMessage.type === 'success' ? 'bg-green-50 text-green-700' : 'bg-red-50 text-red-700'
+              <div className={`flex items-center gap-2 rounded-[var(--r-md)] p-3 ${
+                periodModeMessage.type === 'success' ? 'bg-[var(--live-bg)] text-[var(--live-fg)]' : 'bg-[var(--crit-bg)] text-[var(--crit-fg)]'
               }`}>
                 {periodModeMessage.type === 'success' ? (
                   <CheckCircle className="h-5 w-5" />
@@ -410,8 +411,8 @@ export default function SettingsPage() {
                 w-full flex items-center justify-center gap-2 px-4 py-3 rounded-lg font-medium
                 transition-colors
                 ${isSavingPeriodMode
-                  ? 'bg-gray-100 text-gray-400 cursor-not-allowed'
-                  : 'bg-blue-600 text-white hover:bg-blue-700'
+                  ? 'bg-[var(--surface-sunken)] text-[var(--text-3)] cursor-not-allowed'
+                  : 'bg-[var(--brand)] text-[var(--surface-raised)] hover:bg-[var(--brand-dark)]'
                 }
               `}
             >
@@ -426,14 +427,14 @@ export default function SettingsPage() {
         )}
       </div>
 
-      <div className="bg-white rounded-xl shadow-sm p-6 max-w-2xl">
+      <div className="ff-card max-w-2xl p-6">
         <div className="flex items-center gap-3 mb-6">
-          <div className="p-3 bg-sky-100 rounded-lg">
-            <BellRing className="h-6 w-6 text-sky-600" />
+          <div className="ff-icon-shell ff-icon-pub h-12 w-12">
+            <BellRing className="h-6 w-6" />
           </div>
           <div>
-            <h2 className="text-lg font-semibold text-gray-900">תזכורות טלגרם</h2>
-            <p className="text-sm text-gray-500">
+            <h2 className="ff-title text-lg">תזכורות טלגרם</h2>
+            <p className="text-sm text-[var(--text-2)]">
               תזכורת שבועית עם Smart Nudges פעילים, כולל כפתורי השהיה וסגירה ישירות מתוך הטלגרם
             </p>
           </div>
@@ -441,20 +442,20 @@ export default function SettingsPage() {
 
         {isLoadingTelegramReminders ? (
           <div className="flex items-center justify-center py-8">
-            <Loader2 className="h-6 w-6 animate-spin text-gray-400" />
+            <Loader2 className="h-6 w-6 animate-spin text-[var(--text-3)]" />
           </div>
         ) : (
           <div className="space-y-4">
-            <label className="flex items-start gap-3 rounded-lg border border-gray-200 p-4">
+            <label className="flex items-start gap-3 rounded-[var(--r-lg)] border border-[var(--border-default)] p-4">
               <input
                 type="checkbox"
                 checked={telegramReminderSettings.enabled}
                 onChange={(event) => updateTelegramReminderSetting('enabled', event.target.checked)}
-                className="mt-1 h-4 w-4 rounded border-gray-300 text-sky-600 focus:ring-sky-500"
+                className="mt-1 h-4 w-4 rounded border-[var(--border-default)] text-[var(--brand)] focus:ring-[var(--surface-sunken)]"
               />
               <div>
-                <p className="font-medium text-gray-900">הפעל תזכורת שבועית</p>
-                <p className="text-sm text-gray-500 mt-1">
+                <p className="font-medium text-[var(--text-1)]">הפעל תזכורת שבועית</p>
+                <p className="mt-1 text-sm text-[var(--text-2)]">
                   התזכורת נשלחת בטלגרם אם אחד התנאים שסימנת מתקיים, וגם כשיש Smart Nudge בעדיפות גבוהה
                 </p>
               </div>
@@ -462,11 +463,11 @@ export default function SettingsPage() {
 
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <label className="space-y-2">
-                <span className="text-sm font-medium text-gray-700">יום תזכורת</span>
+                <span className="text-sm font-medium text-[var(--text-2)]">יום תזכורת</span>
                 <select
                   value={telegramReminderSettings.dayOfWeek}
                   onChange={(event) => updateTelegramReminderSetting('dayOfWeek', Number(event.target.value))}
-                  className="w-full rounded-lg border border-gray-300 px-4 py-3 focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-500"
+                  className="w-full rounded-[var(--r-md)] border border-[var(--border-default)] bg-[var(--surface-raised)] px-4 py-3 text-[var(--text-1)] focus:border-[var(--brand)] focus:outline-none focus:ring-2 focus:ring-[var(--surface-sunken)]"
                 >
                   {REMINDER_WEEKDAY_OPTIONS.map((option) => (
                     <option key={option.value} value={option.value}>
@@ -477,11 +478,11 @@ export default function SettingsPage() {
               </label>
 
               <label className="space-y-2">
-                <span className="text-sm font-medium text-gray-700">שעה</span>
+                <span className="text-sm font-medium text-[var(--text-2)]">שעה</span>
                 <select
                   value={telegramReminderSettings.hour}
                   onChange={(event) => updateTelegramReminderSetting('hour', Number(event.target.value))}
-                  className="w-full rounded-lg border border-gray-300 px-4 py-3 focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-500"
+                  className="w-full rounded-[var(--r-md)] border border-[var(--border-default)] bg-[var(--surface-raised)] px-4 py-3 text-[var(--text-1)] focus:border-[var(--brand)] focus:outline-none focus:ring-2 focus:ring-[var(--surface-sunken)]"
                 >
                   {Array.from({ length: 24 }, (_, hour) => (
                     <option key={hour} value={hour}>
@@ -492,19 +493,19 @@ export default function SettingsPage() {
               </label>
             </div>
 
-            <div className="space-y-3 rounded-lg border border-gray-200 p-4">
-              <p className="text-sm font-medium text-gray-700">תנאים לשליחת תזכורת</p>
+            <div className="space-y-3 rounded-[var(--r-lg)] border border-[var(--border-default)] p-4">
+              <p className="text-sm font-medium text-[var(--text-2)]">תנאים לשליחת תזכורת</p>
 
               <label className="flex items-start gap-3">
                 <input
                   type="checkbox"
                   checked={telegramReminderSettings.onlyIfNoUploadsInLast7Days}
                   onChange={(event) => updateTelegramReminderSetting('onlyIfNoUploadsInLast7Days', event.target.checked)}
-                  className="mt-1 h-4 w-4 rounded border-gray-300 text-sky-600 focus:ring-sky-500"
+                  className="mt-1 h-4 w-4 rounded border-[var(--border-default)] text-[var(--brand)] focus:ring-[var(--surface-sunken)]"
                 />
                 <div>
-                  <p className="text-sm font-medium text-gray-800">לא הייתה העלאה ב-7 הימים האחרונים</p>
-                  <p className="text-xs text-gray-500">מונע מצב שבו הדאטה לחודש הנוכחי נשאר ישן</p>
+                  <p className="text-sm font-medium text-[var(--text-1)]">לא הייתה העלאה ב-7 הימים האחרונים</p>
+                  <p className="text-xs text-[var(--text-3)]">מונע מצב שבו הדאטה לחודש הנוכחי נשאר ישן</p>
                 </div>
               </label>
 
@@ -513,11 +514,11 @@ export default function SettingsPage() {
                   type="checkbox"
                   checked={telegramReminderSettings.onlyIfMissingCurrentPeriodSources}
                   onChange={(event) => updateTelegramReminderSetting('onlyIfMissingCurrentPeriodSources', event.target.checked)}
-                  className="mt-1 h-4 w-4 rounded border-gray-300 text-sky-600 focus:ring-sky-500"
+                  className="mt-1 h-4 w-4 rounded border-[var(--border-default)] text-[var(--brand)] focus:ring-[var(--surface-sunken)]"
                 />
                 <div>
-                  <p className="text-sm font-medium text-gray-800">חסרים מקורות בתקופה הנוכחית</p>
-                  <p className="text-xs text-gray-500">למשל יש עו&quot;ש אבל עוד לא עלה אשראי, או להפך</p>
+                  <p className="text-sm font-medium text-[var(--text-1)]">חסרים מקורות בתקופה הנוכחית</p>
+                  <p className="text-xs text-[var(--text-3)]">למשל יש עו&quot;ש אבל עוד לא עלה אשראי, או להפך</p>
                 </div>
               </label>
 
@@ -526,21 +527,21 @@ export default function SettingsPage() {
                   type="checkbox"
                   checked={telegramReminderSettings.onlyIfUncategorizedTransactions}
                   onChange={(event) => updateTelegramReminderSetting('onlyIfUncategorizedTransactions', event.target.checked)}
-                  className="mt-1 h-4 w-4 rounded border-gray-300 text-sky-600 focus:ring-sky-500"
+                  className="mt-1 h-4 w-4 rounded border-[var(--border-default)] text-[var(--brand)] focus:ring-[var(--surface-sunken)]"
                 />
                 <div>
-                  <p className="text-sm font-medium text-gray-800">יש תנועות לא משויכות</p>
-                  <p className="text-xs text-gray-500">התזכורת תכלול קישור ישיר למסך הלא מסווגות</p>
+                  <p className="text-sm font-medium text-[var(--text-1)]">יש תנועות לא משויכות</p>
+                  <p className="text-xs text-[var(--text-3)]">התזכורת תכלול קישור ישיר למסך הלא מסווגות</p>
                 </div>
               </label>
 
-              <div className="rounded-lg bg-sky-50 p-3 text-xs text-sky-800">
+              <div className="rounded-[var(--r-md)] bg-[var(--pub-bg)] p-3 text-xs text-[var(--pub-fg)]">
                 Smart Nudges בעדיפות גבוהה, כמו חריגת תקציב משתנות או העלאות שנכשלו שוב, יישלחו גם אם הם לא מסומנים בתנאים הוותיקים למעלה.
               </div>
             </div>
 
-            <div className="rounded-lg bg-slate-50 p-4 text-sm text-slate-700">
-              <p className="font-medium text-slate-900 mb-2">סטטוס תשתית</p>
+            <div className="ff-muted-panel p-4 text-sm text-[var(--text-2)]">
+              <p className="mb-2 font-medium text-[var(--text-1)]">סטטוס תשתית</p>
               <ul className="space-y-1">
                 <li>{telegramReminderStatus.botConfigured ? '✓' : '✗'} בוט טלגרם מוגדר</li>
                 <li>{telegramReminderStatus.allowedChatsConfigured ? '✓' : '✗'} צ&apos;אטים מורשים הוגדרו</li>
@@ -549,8 +550,8 @@ export default function SettingsPage() {
             </div>
 
             {telegramReminderMessage && (
-              <div className={`flex items-center gap-2 p-3 rounded-lg ${
-                telegramReminderMessage.type === 'success' ? 'bg-green-50 text-green-700' : 'bg-red-50 text-red-700'
+              <div className={`flex items-center gap-2 rounded-[var(--r-md)] p-3 ${
+                telegramReminderMessage.type === 'success' ? 'bg-[var(--live-bg)] text-[var(--live-fg)]' : 'bg-[var(--crit-bg)] text-[var(--crit-fg)]'
               }`}>
                 {telegramReminderMessage.type === 'success' ? (
                   <CheckCircle className="h-5 w-5" />
@@ -568,8 +569,8 @@ export default function SettingsPage() {
                 className={`
                   flex-1 flex items-center justify-center gap-2 px-4 py-3 rounded-lg font-medium transition-colors
                   ${isSavingTelegramReminders
-                    ? 'bg-gray-100 text-gray-400 cursor-not-allowed'
-                    : 'bg-sky-600 text-white hover:bg-sky-700'
+                    ? 'bg-[var(--surface-sunken)] text-[var(--text-3)] cursor-not-allowed'
+                    : 'bg-[var(--brand)] text-[var(--surface-raised)] hover:bg-[var(--brand-dark)]'
                   }
                 `}
               >
@@ -587,8 +588,8 @@ export default function SettingsPage() {
                 className={`
                   flex-1 flex items-center justify-center gap-2 px-4 py-3 rounded-lg font-medium transition-colors
                   ${isTestingTelegramReminders
-                    ? 'bg-gray-100 text-gray-400 cursor-not-allowed'
-                    : 'border border-sky-300 text-sky-700 hover:bg-sky-50'
+                    ? 'bg-[var(--surface-sunken)] text-[var(--text-3)] cursor-not-allowed'
+                    : 'border border-[var(--border-default)] text-[var(--text-1)] hover:bg-[var(--surface-sunken)]'
                   }
                 `}
               >

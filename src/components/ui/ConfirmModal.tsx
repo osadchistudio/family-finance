@@ -52,16 +52,16 @@ export function ConfirmModal({
 
   const variantStyles = {
     danger: {
-      icon: 'bg-red-100 text-red-600',
-      button: 'bg-red-600 hover:bg-red-700 text-white',
+      icon: 'ff-icon-critical',
+      button: 'bg-[var(--crit-bar)] hover:bg-[var(--crit-dot)] text-white',
     },
     warning: {
-      icon: 'bg-orange-100 text-orange-600',
-      button: 'bg-orange-600 hover:bg-orange-700 text-white',
+      icon: 'ff-icon-pending',
+      button: 'bg-[var(--pen-bar)] hover:bg-[var(--pen-dot)] text-white',
     },
     info: {
-      icon: 'bg-blue-100 text-blue-600',
-      button: 'bg-blue-600 hover:bg-blue-700 text-white',
+      icon: 'ff-icon-pub',
+      button: 'bg-[var(--pub-bar)] hover:bg-[var(--pub-dot)] text-white',
     },
   };
 
@@ -71,23 +71,23 @@ export function ConfirmModal({
     <div className="fixed inset-0 z-50 flex items-center justify-center">
       {/* Backdrop */}
       <div
-        className="absolute inset-0 bg-black/50 backdrop-blur-sm"
+        className="absolute inset-0 bg-[rgba(31,27,20,0.48)] backdrop-blur-sm"
         onClick={onCancel}
       />
 
       {/* Modal */}
-      <div className="relative bg-white rounded-xl shadow-2xl max-w-md w-full mx-4 overflow-hidden animate-in fade-in zoom-in-95 duration-200">
+      <div className="ff-card relative mx-4 w-full max-w-md overflow-hidden shadow-[0_24px_64px_-16px_rgba(31,27,20,0.28)] animate-in fade-in zoom-in-95 duration-200">
         {/* Header */}
-        <div className="flex items-center justify-between p-4 border-b">
+        <div className="flex items-center justify-between border-b border-[var(--border-subtle)] p-4">
           <div className="flex items-center gap-3">
-            <div className={`p-2 rounded-full ${styles.icon}`}>
+            <div className={`ff-icon-shell h-9 w-9 ${styles.icon}`}>
               <AlertTriangle className="h-5 w-5" />
             </div>
-            <h3 className="text-lg font-semibold text-gray-900">{title}</h3>
+            <h3 className="ff-title text-lg">{title}</h3>
           </div>
           <button
             onClick={onCancel}
-            className="p-1 rounded-lg hover:bg-gray-100 text-gray-400 hover:text-gray-600 transition-colors"
+            className="ff-icon-shell h-8 w-8 hover:bg-[var(--surface-sunken)]"
           >
             <X className="h-5 w-5" />
           </button>
@@ -95,20 +95,20 @@ export function ConfirmModal({
 
         {/* Body */}
         <div className="p-4">
-          <p className="text-gray-600 whitespace-pre-line">{message}</p>
+          <p className="whitespace-pre-line text-[var(--text-2)]">{message}</p>
         </div>
 
         {/* Footer */}
-        <div className="flex gap-3 p-4 bg-gray-50 border-t">
+        <div className="flex gap-3 border-t border-[var(--border-subtle)] bg-[var(--surface-sunken)] p-4">
           <button
             onClick={onCancel}
-            className="flex-1 px-4 py-2.5 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-100 font-medium transition-colors"
+            className="ff-button-secondary flex-1"
           >
             {cancelText}
           </button>
           <button
             onClick={onConfirm}
-            className={`flex-1 px-4 py-2.5 rounded-lg font-medium transition-colors ${styles.button}`}
+            className={`flex-1 rounded-[var(--r-md)] px-4 py-2.5 font-medium transition-colors ${styles.button}`}
           >
             {confirmText}
           </button>

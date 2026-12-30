@@ -1,5 +1,6 @@
 #!/bin/bash
-set -euo pipefail
+set -Eeu -o pipefail
+trap 'echo "Check stopped at backup line $LINENO"' ERR
 umask 077
 cd /var/lib/family-finance
 exec 7>backup.lock

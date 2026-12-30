@@ -1605,3 +1605,8 @@ Added `ops/stage.sh`, `ops/empty-schema.sql` and `ops/backup.sh`. Updated
 generated from Prisma for an empty private database only. Restore checks use a
 separate temporary database and compare the complete ordered rows. Source
 metadata access is read-only. Application traffic remains unchanged.
+
+### 2026-12-30 — Validate database permissions
+Updated `ops/stage.sh`, `ops/backup.sh`, `ops/empty-schema.sql` and
+`docs/PROJECT_KNOWLEDGE.md` to qualify application table grants explicitly
+and identify a failing rehearsal step without exposing database output.

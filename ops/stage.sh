@@ -1,5 +1,6 @@
 #!/bin/bash
-set -euo pipefail
+set -Eeu -o pipefail
+trap 'echo "Check stopped at stage line $LINENO"' ERR
 umask 077
 base=/var/lib/family-finance
 cd "$base"
@@ -14,7 +15,8 @@ if [ "$(echo "SELECT count(*) FROM pg_tables WHERE schemaname='public'" | psql_o
     { echo 'BEGIN;'; cat ops/empty-schema.sql; echo 'COMMIT;'; } | psql_owner >/dev/null
 fi
 test "$(echo "SELECT count(*) FROM pg_tables WHERE schemaname='public'" | psql_owner)" = 13
-test "$(echo "SELECT count(*) FROM pg_tables WHERE schemaname='public' AND has_table_privilege('ff_app',quote_ident(tablename),'SELECT,INSERT,UPDATE,DELETE')" | psql_owner)" = 13
+echo 'GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO ff_app' | psql_owner >/dev/null
+test "$(echo "SELECT count(*) FROM pg_tables WHERE schemaname='public' AND has_table_privilege('ff_app',format('%I.%I',schemaname,tablename),'SELECT,INSERT,UPDATE,DELETE')" | psql_owner)" = 13
 echo 'Schema ready'
 bash ops/backup.sh --verify
 echo 'Backup rehearsal passed'

@@ -335,4 +335,3 @@ ALTER TABLE "PriceObservation" ADD CONSTRAINT "PriceObservation_receiptItemId_fk
 
 -- AddForeignKey
 ALTER TABLE "PriceObservation" ADD CONSTRAINT "PriceObservation_storeId_fkey" FOREIGN KEY ("storeId") REFERENCES "Store"("id") ON DELETE SET NULL ON UPDATE CASCADE;
-

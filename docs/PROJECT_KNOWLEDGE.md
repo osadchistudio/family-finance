@@ -1591,3 +1591,10 @@ key, reads the source in a read-only transaction and emits only readiness
 signals. It performs no deployment, data export, restart or database writes.
 Files changed in this branch include `.github/workflows/readiness.yml` and
 `docs/PROJECT_KNOWLEDGE.md`.
+
+### 2026-12-30 — Private PostgreSQL host
+Added `ops/database.sh` and updated `.github/workflows/readiness.yml` and
+`docs/PROJECT_KNOWLEDGE.md`. The owner-only preparation branch initializes a
+dedicated PostgreSQL 17 data directory, a socket-only container and a restricted
+application role. It preserves existing databases and does not switch application
+traffic or connect to the source database.

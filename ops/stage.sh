@@ -24,36 +24,60 @@ release=$(readlink -f current)
 [[ "$release" == "$base"/releases/release-* ]]
 test -f "$release/app/server.js"
 echo 'Private backup permissions, network isolation and schedule confirmed'
-test "$(uname -m)" = x86_64
-test -s private/offsite/restore-tested
 cmp -s private/offsite/recipient ops/.ff-recipient
-cmp -s private/offsite/cron.expected /etc/cron.d/family-finance-offsite
 vault=private/drive
-install -d -m 700 "$vault"
-if [ ! -x "$vault/rclone" ]; then
-  pkg="$vault/rclone-v1.76.1-linux-amd64.zip"
-  curl --proto '=https' --proto-redir '=https' --max-time 100 -fsSL https://downloads.rclone.org/v1.76.1/rclone-v1.76.1-linux-amd64.zip -o "$pkg"
-  printf '%s  %s\n' 76e009a1d5d9325eeec3f9e0f6140c48f7b06a8cc66cec4d8ce8f1024ffa6c31 "$pkg" | sha256sum --check - >/dev/null
-  python3 - "$pkg" <<'PY'
-import zipfile,sys,os
-with zipfile.ZipFile(sys.argv[1]) as z:
-    with open('private/drive/rclone.new','wb') as f: f.write(z.read('rclone-v1.76.1-linux-amd64/rclone'))
-os.chmod('private/drive/rclone.new',0o700)
-os.replace('private/drive/rclone.new','private/drive/rclone')
-PY
+test -s "$vault/restore-tested"
+test -s "$vault/latest"
+test -s "$vault/rclone.conf"
+proof=$(cat "$vault/restore-tested")
+[[ "$proof" =~ ^20[0-9]{6}T[0-9]{6}$ ]]
+test -f "backups/$proof/verified"
+test -f "backups/$proof/finance.check"
+test "$(stat -c %u:%a "$vault/rclone.conf")" = 0:600
+job=/etc/cron.d/family-finance-offsite
+next="$vault/cron.expected"
+cat > "$next" <<'CRON'
+SHELL=/bin/sh
+PATH=/usr/local/bin:/usr/bin:/bin
+45 2,8,14,20 * * * root umask 077; /bin/bash /var/lib/family-finance/ops/drive.sh >>/var/lib/family-finance/private/drive/cron.log 2>&1
+CRON
+run_backup(){
+  env -i SHELL=/bin/sh HOME=/root LOGNAME=root USER=root PATH=/usr/local/bin:/usr/bin:/bin /bin/bash /var/lib/family-finance/ops/drive.sh
+}
+node <<'JS'
+const fs=require('node:fs'),assert=require('node:assert/strict')
+const read=file=>fs.readFileSync('private/drive/'+file,'utf8').trim()
+const state=JSON.parse(read('ledger.json'))
+assert(state.folder===JSON.parse(read('target.json')).folder)
+assert(state.history.some(v=>v.stamp===read('restore-tested')&&v.at>Date.now()-86400000))
+JS
+if ! cmp -s "$next" "$job"; then
+  cmp -s private/offsite/cron.expected "$job"
+  # Test an ordinary single-recipient archive in the exact cron environment.
+  bash ops/backup.sh
+  run_backup
+  test "$(cat "$vault/latest")" != "$proof"
+  test -s "backups/$(cat "$vault/latest")/finance.dump"
+  test "$(cat "$vault/latest")" = "$(find backups -mindepth 2 -maxdepth 2 -name complete -printf '%h\n' | sed -n 's|^backups/\(20[0-9]\{6\}T[0-9]\{6\}\)$|\1|p' | LC_ALL=C sort | tail -1)"
+  ledger=$(sha256sum "$vault/ledger.json")
+  run_backup
+  test "$ledger" = "$(sha256sum "$vault/ledger.json")"
+  echo 'Regular Drive backup and duplicate suppression verified'
+  exec 6>offsite.lock; flock -n 6
+  cmp -s private/offsite/cron.expected "$job"
+  cp -n "$job" "$vault/previous.cron"
+  tmp=$(mktemp /etc/cron.d/.ff-drive.XXXXXXXX)
+  install -m 0644 -o root -g root "$next" "$tmp"
+  mv -f "$tmp" "$job"
+  echo 'Backup schedule changed after successful restore'
 fi
-"$vault/rclone" version | grep -Fx 'rclone v1.76.1' >/dev/null
-echo 'Verified transfer utility and unchanged active backup'
-if [ ! -s "$vault/rclone.conf" ]; then
-  test -s "$vault/transport.key"
-  test -s ops/.sealed-drive
-  private/offsite/age -d -i "$vault/transport.key" ops/.sealed-drive | node ops/drive.cjs setup
-fi
-# Both the original offsite schedule and its archives remain in place.
-bash ops/backup.sh --verify
-bash ops/drive.sh --prove
-test -s private/drive/restore-tested
-cmp -s private/drive/restore-tested private/drive/latest
-test -s private/drive/ledger.json
-cmp -s private/offsite/cron.expected /etc/cron.d/family-finance-offsite
-echo 'Drive recovery proved before any schedule change'
+cmp -s "$next" "$job"
+test "$(stat -c %u:%g:%a "$job")" = 0:0:644
+systemctl is-active --quiet cron
+test -s private/offsite/ledger.json
+cmp -s private/offsite/cron.expected "$vault/previous.cron"
+# Discard only temporary transport artifacts, never the backup recovery key.
+rm -f -- "$vault/transport.key" ops/.sealed-drive
+if grep -sE '^[^#].*family-finance/ops/offsite\.sh' /etc/crontab /etc/cron.d/* /var/spool/cron/crontabs/root >/dev/null; then exit 1; fi
+date -u +%FT%TZ > "$vault/schedule-verified"
+echo 'Drive-only offsite schedule and unchanged local backup confirmed'

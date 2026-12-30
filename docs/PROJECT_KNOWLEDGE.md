@@ -1777,3 +1777,13 @@ an unexpired grant until its renewal window, space out reads, back off on
 temporary client limits and remove duplicate preflight and audit reads. The
 upload itself still requires live space, owner, folder and checksum validation
 and the subsequent independent database restore.
+
+### 2026-12-30 — Activate Google Drive after a successful recovery
+Updated `.github/workflows/readiness.yml`, `ops/stage.sh` and
+`docs/PROJECT_KNOWLEDGE.md`. Require a fresh verified Drive restore and
+test a normal single-recipient upload in the scheduled environment. Switch
+only the existing external cron entry atomically, preserving the 02:22
+local dump, previous cron configuration and all previous provider backups.
+Remove the one-time grant handoff from the workflow and retire its transport
+key. The Drive-only job checks at 02:45, 08:45, 14:45 and 20:45 host time
+and skips snapshots it has already uploaded.

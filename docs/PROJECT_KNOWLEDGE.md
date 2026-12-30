@@ -1661,3 +1661,10 @@ Updated `ops/transfer.cjs` and `docs/PROJECT_KNOWLEDGE.md` to replay older backu
 in a fresh validation database. Require the core tables, copy every original
 column, validate documented column defaults and require new tables to be empty.
 Unknown source structures fail closed. No production configuration change.
+
+### 2026-12-30 — Populate the verified private database
+Updated `ops/stage.sh` and `docs/PROJECT_KNOWLEDGE.md`. Check the rehearsed
+backup against the live source, import only to an empty target, then restore
+a PostgreSQL dump separately and compare every table. The web application
+keeps its previous connection until the verification marker exists and the
+runtime switch is approved by the remaining checks.

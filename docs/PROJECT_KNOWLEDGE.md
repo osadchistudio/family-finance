@@ -1583,3 +1583,11 @@ Deploy/runtime impact:
 - No DB migration
 - No new environment variables
 - Fresh upload-time categorization should now be more consistent for repeat merchants that occasionally had one-off wrong historical categorization
+
+### 2026-12-30 — Check deployment readiness
+Added an owner-only check for the existing deployment, provider connectivity and
+database compatibility before migration. The workflow pins the SSH host public
+key, reads the source in a read-only transaction and emits only readiness
+signals. It performs no deployment, data export, restart or database writes.
+Files changed in this branch include `.github/workflows/readiness.yml` and
+`docs/PROJECT_KNOWLEDGE.md`.

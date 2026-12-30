@@ -35,7 +35,38 @@ async function layout(c) {
   const {rows}=await c.query("SELECT table_name,column_name FROM information_schema.columns WHERE table_schema='public' AND table_name=ANY($1::text[]) ORDER BY table_name COLLATE \"C\",column_name COLLATE \"C\"",[tables])
   return rows
 }
-async function tableData(c,table,write=false) {
+const core=['Account','Transaction','Category','FileUpload','CategoryKeyword']
+const additions=new Map([['Account.cardNumber','NULL'],['Transaction.isRecurring','false'],['FileUpload.source',"'WEB'"]])
+function names(meta,table){
+  const cols=meta.layout.filter(r=>r.table_name===table).map(r=>r.column_name)
+  guard(cols.includes('id')&&cols.every(col=>/^[a-zA-Z][a-zA-Z0-9_]*$/.test(col)))
+  return cols.map(c=>'"'+c+'"').join(',')
+}
+async function compatible(c,meta,source=false){
+  const cols=await layout(c)
+  guard(core.every(t=>meta.tables[t])&&meta.tables.Transaction.count>0&&meta.tables.Account.count>0)
+  guard(meta.inventory.every(t=>tables.includes(t)||t==='_prisma_migrations'))
+  if(source){
+    const now=(await c.query("SELECT tablename FROM pg_tables WHERE schemaname='public' ORDER BY tablename")).rows.map(r=>r.tablename)
+    guard(JSON.stringify(now)===JSON.stringify(meta.inventory)&&JSON.stringify(cols)===JSON.stringify(meta.layout))
+    return
+  }
+  const key=r=>r.table_name+'.'+r.column_name
+  const sourceCols=new Set(meta.layout.map(key)),targetCols=new Set(cols.map(key))
+  guard([...sourceCols].every(k=>targetCols.has(k)))
+  for(const table of tables){
+    guard(targetCols.has(table+'.id'))
+    if(!meta.tables[table]){
+      if(mode==='rehearse')console.log('New schema table: '+table)
+      continue
+    }
+    for(const k of targetCols)if(k.startsWith(table+'.')&&!sourceCols.has(k)){
+      guard(additions.has(k))
+      if(mode==='rehearse')console.log('Apply schema default: '+k)
+    }
+  }
+}
+async function tableData(c,table,write=false,projection='*') {
   guard(tables.includes(table)||table==='_prisma_migrations')
   const name='public."'+table+'"'
   const sig=createHash('sha256')
@@ -43,7 +74,7 @@ async function tableData(c,table,write=false) {
   const file=path.join(out,table+'.ndjson')
   const fd=write?fs.openSync(file,'wx',0o600):null
   try {
-    await c.query('DECLARE ff_rows NO SCROLL CURSOR FOR SELECT to_jsonb(t)::text AS data FROM '+name+' t ORDER BY id COLLATE "C"')
+    await c.query('DECLARE ff_rows NO SCROLL CURSOR FOR SELECT to_jsonb(t)::text AS data FROM (SELECT '+projection+' FROM '+name+') t ORDER BY id COLLATE "C"')
     for(;;){
       const {rows}=await c.query('FETCH FORWARD 250 FROM ff_rows')
       if(!rows.length)break
@@ -124,28 +155,47 @@ async function snapshot(){
     console.log('Referenced media check passed')
   }finally{await c.end()}
 }
-async function verify(c,meta){
+async function verify(c,meta,source=false){
+  await compatible(c,meta,source)
   for(const name of tables){
-    const data=await tableData(c,name)
+    if(!meta.tables[name]){
+      if(!source)guard(!(await c.query('SELECT 1 FROM public."'+name+'" LIMIT 1')).rowCount)
+      continue
+    }
+    const data=await tableData(c,name,false,names(meta,name))
     guard(data.digest===meta.tables[name].digest && data.count===meta.tables[name].count)
+    if(!source)for(const [k,value] of additions){
+      const [table,column]=k.split('.')
+      if(table===name&&!meta.layout.some(r=>r.table_name===name&&r.column_name===column)){
+        guard(!(await c.query('SELECT 1 FROM public."'+name+'" WHERE "'+column+'" IS DISTINCT FROM '+value+' LIMIT 1')).rowCount)
+      }
+    }
+  }
+  if(source&&meta.tables._prisma_migrations){
+    const data=await tableData(c,'_prisma_migrations')
+    guard(data.digest===meta.tables._prisma_migrations.digest&&data.count===meta.tables._prisma_migrations.count)
   }
 }
 async function restore(rehearsal) {
   const meta=JSON.parse(read(out+'/snapshot.json'))
   step='schema agreement'
   guard(meta.inventory.every(t=>tables.includes(t)||t==='_prisma_migrations'))
-  guard(tables.every(t=>meta.tables[t]))
+
   const opts=rehearsal?{...target,user:'ff_owner',database:process.env.CHECK_DB,password:read(root+'/private/admin')}:target
   if(rehearsal) guard(/^ff_rehearsal_[a-f0-9]{16}$/.test(opts.database))
   const c=await connect(opts,true)
   try {
-    guard(JSON.stringify(await layout(c))===JSON.stringify(meta.layout))
+    await compatible(c,meta)
     step='target empty check'
     for(const table of tables) guard(!(await c.query('SELECT 1 FROM public."'+table+'" LIMIT 1')).rowCount)
     step='replay'
-    for(const table of tables)await fileRows(table,meta.tables[table],async lines=>{
-      await c.query('INSERT INTO public."'+table+'" SELECT * FROM jsonb_populate_recordset(NULL::public."'+table+'", $1::jsonb)', ['['+lines.join(',')+']'])
-    })
+    for(const table of tables){
+      if(!meta.tables[table])continue
+      const cols=names(meta,table)
+      await fileRows(table,meta.tables[table],async lines=>{
+        await c.query('INSERT INTO public."'+table+'" ('+cols+') SELECT '+cols+' FROM jsonb_populate_recordset(NULL::public."'+table+'", $1::jsonb)', ['['+lines.join(',')+']'])
+      })
+    }
     step='restored data parity'
     await verify(c,meta)
     const broken=await c.query('SELECT 1 FROM public."Transaction" t LEFT JOIN public."Account" a ON a.id=t."accountId" LEFT JOIN public."FileUpload" u ON u.id=t."fileUploadId" WHERE a.id IS NULL OR (t."fileUploadId" IS NOT NULL AND u.id IS NULL) LIMIT 1')
@@ -157,7 +207,7 @@ async function restore(rehearsal) {
 async function run(){
   process.umask(0o077)
   guard(process.cwd()===root && /^backups\/source-[0-9TZ-]+-[a-f0-9]{16}$/.test(out))
-  guard(!fs.existsSync(root+'/private/migrated'))
+  guard(mode.startsWith('verify-')||!fs.existsSync(root+'/private/migrated'))
   const source=new URL(env.DATABASE_URL)
   guard(/^[a-z0-9]{20}$/.test(env.SUPABASE_PROJECT_REF) &&
     (source.hostname==='db.'+env.SUPABASE_PROJECT_REF+'.supabase.co'||(source.hostname.endsWith('.pooler.supabase.com')&&decodeURIComponent(source.username).endsWith('.'+env.SUPABASE_PROJECT_REF))))
@@ -167,7 +217,7 @@ async function run(){
   if(mode==='verify-source'||mode==='verify-target'){
     step='live comparison'
     const c=await connect(mode==='verify-source'?src:target)
-    try{await verify(c,JSON.parse(read(out+'/snapshot.json')));await c.query('ROLLBACK')}finally{await c.end()}
+    try{await verify(c,JSON.parse(read(out+'/snapshot.json')),mode==='verify-source');await c.query('ROLLBACK')}finally{await c.end()}
     console.log(mode==='verify-source'?'Source still matches snapshot':'Target still matches snapshot')
     return
   }

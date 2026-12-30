@@ -1655,3 +1655,9 @@ application table with typed JSON text, metadata, checksums, schema and referenc
 media in a protected host directory. Rehearse the backup with a separate temporary
 database and verify its rows, relationships and current source parity. Stop
 on any mismatch, preserving the original and the snapshot. No production switch.
+
+### 2026-12-30 — Read older application versions
+Updated `ops/transfer.cjs` and `docs/PROJECT_KNOWLEDGE.md` to replay older backups
+in a fresh validation database. Require the core tables, copy every original
+column, validate documented column defaults and require new tables to be empty.
+Unknown source structures fail closed. No production configuration change.

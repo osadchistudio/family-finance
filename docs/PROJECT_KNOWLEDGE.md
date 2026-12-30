@@ -1668,3 +1668,11 @@ backup against the live source, import only to an empty target, then restore
 a PostgreSQL dump separately and compare every table. The web application
 keeps its previous connection until the verification marker exists and the
 runtime switch is approved by the remaining checks.
+
+### 2026-12-30 — Switch the verified application connection
+Updated `ops/stage.sh` and `docs/PROJECT_KNOWLEDGE.md`. Retain the previous
+configuration privately, check the least-privilege connection in an isolated
+copy of the application container, and compare the source after stopping web
+writes. Restart the same release using only local database and media storage.
+Roll back if startup, relational queries or HTTPS checks fail. The success
+marker enables the scheduled backup and selects PostgreSQL for future releases.

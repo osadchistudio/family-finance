@@ -18,7 +18,11 @@ async function inspectSource(){
   const read=async (path,v='v1')=>{
     const r=await fetch('https://api.supabase.com/'+v+'/'+path,{headers:{Authorization:'Bearer '+env.SUPABASE_MANAGEMENT_TOKEN},redirect:'error',signal:AbortSignal.timeout(18000)})
     if(r.ok)return r.json()
-    console.log('Metadata response',r.status)
+    const detail=await r.text()
+    console.log(v==='v2'?'Archive request':'Metadata request',r.status)
+    if(/active|paused|inactive|restorable/i.test(detail))console.log('Availability depends on project state')
+    else if(/upgrade|subscription|paid plan|free plan/i.test(detail))console.log('Plan limitation')
+    else if(/not found|no backups/i.test(detail))console.log('Archive not located')
     return null
   }
   const meta=await read('projects/'+ref)
@@ -35,7 +39,11 @@ async function inspectSource(){
     else if(complete.some(x=>!x.attributes.is_physical_backup))console.log('Logical snapshot available')
     else console.log('Physical snapshot only')
   }
-  if (meta.status==='INACTIVE'||meta.status==='PAUSED')console.log('Source inactive')
+  if (meta.status==='INACTIVE'||meta.status==='PAUSED'){
+    console.log('Source inactive')
+    const versions=await read('projects/'+ref+'/restore')
+    if(versions)console.log('Provider returned recovery metadata')
+  }
 }
 inspectSource().catch(()=>{console.log('Metadata unavailable')})
 JS
@@ -44,3 +52,13 @@ if pm2 pid family-finance | grep -E '^[1-9][0-9]*$' >/dev/null; then echo 'Appli
 if [ "$(uname -m)" = x86_64 ]; then echo 'Build architecture compatible'; fi
 if curl -sSf --max-time 6 http://127.0.0.1:3000/login 2>/dev/null | grep -i 'Family Finance' >/dev/null; then echo 'Upstream confirmed'; fi
 if command -v systemctl >/dev/null && systemctl is-active --quiet cron; then echo 'Scheduler ready'; fi
+
+cd "$base"
+test -f ops/backup.sh
+chmod 700 ops/backup.sh
+if [ ! -e /etc/cron.d/family-finance-private-backup ]; then
+    printf '%s\n' '22 2 * * * root test ! -s /var/lib/family-finance/private/migrated || /bin/bash /var/lib/family-finance/ops/backup.sh >>/var/lib/family-finance/backup.log 2>&1' > /etc/cron.d/family-finance-private-backup
+    chmod 644 /etc/cron.d/family-finance-private-backup
+fi
+grep -q 'family-finance/ops/backup.sh' /etc/cron.d/family-finance-private-backup
+echo 'Nightly backup schedule prepared'

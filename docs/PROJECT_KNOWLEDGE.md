@@ -1615,3 +1615,9 @@ and identify a failing rehearsal step without exposing database output.
 Changed `ops/stage.sh` and `docs/PROJECT_KNOWLEDGE.md` for a read-only check
 of the provider's downloadable backup list and application upstream. No data,
 project references, backup identifiers or credentials enter the runner output.
+
+### 2026-12-30 — Prepare the backup schedule
+Updated `ops/stage.sh` and `docs/PROJECT_KNOWLEDGE.md`. The host cron entry
+runs the protected local backup only after the validated migration marker
+exists. Additional metadata checks perform GET requests only and classify
+provider availability without logging responses.

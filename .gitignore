@@ -6,3 +6,5 @@ next-env.d.ts
 node_modules/
 
 *.log
+
+/ops/.ff-recipient

@@ -1702,3 +1702,11 @@ Ordinary nightly backups run at 02:22 host time on the application server.
 Verified snapshots are kept outside the normal rotation. For recovery, restore
 into a fresh database first, reapply the restricted web-role grants, and verify
 the data and corresponding media before selecting the restored database.
+
+### 2026-12-30 — Check offsite backup prerequisites
+Updated `.github/workflows/readiness.yml`, `.gitignore`, `ops/stage.sh`,
+`ops/offsite.cjs` and `docs/PROJECT_KNOWLEDGE.md`. Provision only a public age
+recipient on the host, pin the encryption utility by digest, verify the existing
+project's free plan and check private object storage access. No database records,
+provider keys, recovery identities or archives enter the deployment repository.
+This check does not yet enable a remote backup schedule.

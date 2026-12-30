@@ -1647,3 +1647,11 @@ Updated `ops/stage.sh` and `docs/PROJECT_KNOWLEDGE.md`. Match the live runtime,
 database URL, project and organization, require the free tier, resume only the
 paused source and check its application data in a read-only transaction.
 No plan changes, point-in-time recovery, imports or data exports are performed.
+
+### 2026-12-30 — Save and rehearse a private snapshot
+Updated `ops/stage.sh`, `ops/transfer.cjs` and `docs/PROJECT_KNOWLEDGE.md`.
+Read the original project in a repeatable read-only transaction. Save each
+application table with typed JSON text, metadata, checksums, schema and referenced
+media in a protected host directory. Rehearse the backup with a separate temporary
+database and verify its rows, relationships and current source parity. Stop
+on any mismatch, preserving the original and the snapshot. No production switch.

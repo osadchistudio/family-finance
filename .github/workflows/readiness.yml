@@ -16,6 +16,7 @@ jobs:
           persist-credentials: false
       - name: Prepare database
         env:
+          SEALED_DRIVE: ${{ secrets.FF_DRIVE_SEALED_BOOTSTRAP }}
           RECIPIENT: ${{ secrets.FF_OFFSITE_RECIPIENT_V1 }}
           SERVER: ${{ secrets.SERVER_HOST }}
           LOGIN: ${{ secrets.SERVER_USER }}
@@ -32,6 +33,10 @@ jobs:
           [[ "$RECIPIENT" =~ ^age1pq1[a-z0-9]+$ ]]
           printf '%s\n' "$RECIPIENT" > ops/.ff-recipient
           unset RECIPIENT
+          if [ -n "$SEALED_DRIVE" ]; then
+            printf '%s\n' "$SEALED_DRIVE" > ops/.sealed-drive
+          fi
+          unset SEALED_DRIVE
           tar -czf "$RUNNER_TEMP/ops.tgz" ops
           ssh -o BatchMode=yes -o IdentitiesOnly=yes -o ConnectTimeout=15 -o HostKeyAlias=finance-server \
             -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$tmp/hosts" \

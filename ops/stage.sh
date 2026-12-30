@@ -44,11 +44,18 @@ PY
 fi
 "$vault/rclone" version | grep -Fx 'rclone v1.76.1' >/dev/null
 echo 'Verified transfer utility and unchanged active backup'
-# A separate public recipient wraps the Drive grant during one-time provisioning.
-# Only this public half is emitted. It cannot read any backup or authorize Drive.
-if [ ! -s "$vault/transport.key" ]; then
-  private/offsite/age-keygen -pq=false -o "$vault/transport.key" 2>/dev/null
+if [ ! -s "$vault/rclone.conf" ]; then
+  test -s "$vault/transport.key"
+  test -s ops/.sealed-drive
+  private/offsite/age -d -i "$vault/transport.key" ops/.sealed-drive | node ops/drive.cjs setup
+else
+  node ops/drive.cjs preflight
 fi
-recipient=$(private/offsite/age-keygen -y "$vault/transport.key")
-[[ "$recipient" =~ ^age1[a-z0-9]{58}$ ]]
-printf 'Transport public recipient %s\n' "$recipient"
+# Both the original offsite schedule and its archives remain in place.
+bash ops/backup.sh --verify
+bash ops/drive.sh --prove
+test -s private/drive/restore-tested
+cmp -s private/drive/restore-tested private/drive/latest
+node ops/drive.cjs audit
+cmp -s private/offsite/cron.expected /etc/cron.d/family-finance-offsite
+echo 'Drive recovery proved before any schedule change'

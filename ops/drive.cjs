@@ -1,0 +1,140 @@
+'use strict'
+// Only host-side, owner-only files. Tokens and file metadata never appear in output.
+const fs=require('node:fs')
+const crypto=require('node:crypto')
+const {execFileSync}=require('node:child_process')
+const assert=require('node:assert/strict')
+const root='/var/lib/family-finance'
+const vault=root+'/private/drive'
+const config=vault+'/rclone.conf'
+const target=vault+'/target.json'
+const read=p=>fs.readFileSync(p,'utf8').trim()
+const sha=b=>crypto.createHash('sha256').update(b).digest('hex')
+const id=s=>typeof s==='string'&&/^[a-zA-Z0-9_-]{5,150}$/.test(s)
+const json=p=>JSON.parse(read(p))
+let stage='local checks'
+process.umask(0o077)
+function save(path,obj){
+  const tmp=path+'.'+crypto.randomBytes(6).toString('hex')
+  fs.writeFileSync(tmp,JSON.stringify(obj),{flag:'wx',mode:0o600})
+  fs.renameSync(tmp,path)
+}
+function setup(){
+  stage='grant installation'
+  const {folder,owner,token}=JSON.parse(fs.readFileSync(0,'utf8'))
+  assert(id(folder)&&id(owner)&&token.access_token&&token.refresh_token)
+  assert(token.token_type==='Bearer'&&Date.parse(token.expiry))
+  if(fs.existsSync(target))assert.deepEqual(json(target),{owner,folder})
+  else save(target,{owner,folder})
+  // Force the first host run to renew the access token using the scoped grant.
+  token.expiry='2000-01-01T00:00:00Z'
+  if(!fs.existsSync(config))fs.writeFileSync(config,'[ffdrive]\ntype = drive\nscope = drive.file\nroot_folder_id = '+folder+'\ntoken = '+JSON.stringify(token)+'\n',{flag:'wx',mode:0o600})
+}
+function client(args){
+  return execFileSync(vault+'/rclone',['--config',config,'--cache-dir',vault+'/cache','--retries','2',
+    '--low-level-retries','3','--contimeout','15s','--timeout','90s','--log-level','ERROR',...args],
+    {stdio:['ignore','pipe','pipe'],timeout:160000,encoding:'utf8'})
+}
+function access(){
+  const data=read(config)
+  assert(/^scope = drive\.file$/m.test(data))
+  const token=JSON.parse(data.match(/^token = (.+)$/m)[1])
+  assert(token.refresh_token&&Date.parse(token.expiry)>Date.now())
+  return token.access_token
+}
+async function request(path,patch){
+  const headers={Authorization:'Bearer '+access()}
+  const options={headers,redirect:'error',signal:AbortSignal.timeout(25000)}
+  if(patch){
+    headers['Content-Type']='application/json'
+    options.method='PATCH'
+    options.body=JSON.stringify(patch)
+  }
+  const res=await fetch('https://www.googleapis.com/drive/v3/'+path,options)
+  assert(res.ok)
+  return res.json()
+}
+function privateFile(f){
+  assert(f.ownedByMe===true&&f.shared===false&&f.trashed===false&&id(f.id))
+}
+async function checkTarget(bytes){
+  stage='refresh and capacity'
+  const {folder,owner}=json(target)
+  assert(id(folder)&&id(owner))
+  assert.equal(fs.statSync(config).mode&0o077,0)
+  assert(read(config).split('\n').includes('root_folder_id = '+folder))
+  client(['about','ffdrive:','--json'])
+  const about=await request('about?fields=user(permissionId),storageQuota(limit,usage)')
+  assert.equal(about.user.permissionId,owner)
+  const free=Number(about.storageQuota.limit)-Number(about.storageQuota.usage)
+  assert(Number.isSafeInteger(free)&&free>bytes+100000000)
+  stage='private folder'
+  const f=await request('files/'+folder+'?fields=id,mimeType,name,trashed,ownedByMe,shared')
+  privateFile(f)
+  assert(f.id===folder&&f.mimeType==='application/vnd.google-apps.folder'&&f.name==='Family Finance Backups')
+  return folder
+}
+async function metadata(folder,item){
+  assert(id(item.id)&&/^ff-20\d{6}T\d{6}-[0-9a-f]{20}\.tar\.age$/.test(item.name))
+  const file=await request('files/'+item.id+'?fields=id,name,size,parents,sha256Checksum,trashed,ownedByMe,shared')
+  privateFile(file)
+  assert(file.id===item.id&&file.name===item.name&&file.parents.length===1&&file.parents[0]===folder)
+  assert(Number(file.size)===item.bytes&&file.sha256Checksum===item.digest)
+}
+async function transfer(){
+  const [stamp,work]=process.argv.slice(3)
+  assert(/^20\d{6}T\d{6}$/.test(stamp)&&/^private\/drive\/work\.[a-zA-Z0-9]+$/.test(work))
+  const input=work+'/archive.age',output=work+'/readback.age'
+  const bytes=fs.statSync(input).size
+  assert(bytes>0&&bytes<=100000000)
+  const body=fs.readFileSync(input)
+  assert.equal(body.subarray(0,22).toString(),'age-encryption.org/v1\n')
+  const digest=sha(body)
+  const name='ff-'+stamp+'-'+digest.slice(0,20)+'.tar.age'
+  const folder=await checkTarget(bytes)
+  const ledger=vault+'/ledger.json'
+  const state=fs.existsSync(ledger)?json(ledger):{folder,history:[]}
+  assert.equal(state.folder,folder)
+  stage='encrypted upload'
+  const remote='ffdrive:'+name
+  client(['copyto',input,remote,'--immutable','--no-traverse','--drive-stop-on-upload-limit'])
+  stage='uploaded file verification'
+  const stat=JSON.parse(client(['lsjson',remote,'--stat']))
+  assert(stat.Name===name&&stat.Size===bytes&&!stat.IsDir&&id(stat.ID))
+  const item={id:stat.ID,name,bytes,stamp,digest,at:Date.now()}
+  await metadata(folder,item)
+  stage='download and integrity'
+  client(['copyto',remote,output,'--immutable','--no-traverse'])
+  assert(sha(fs.readFileSync(output))===digest)
+  state.history.push(item)
+  save(ledger,state)
+  console.log('Encrypted Drive upload and authenticated download match')
+  // Only rotate unmodified items created by this job inside its own folder.
+  // Retain at least two verified copies. Never empty the user's trash.
+  stage='retention'
+  while(state.history.length>2&&state.history[0].at<Date.now()-30*86400000){
+    const oldest=state.history[0]
+    assert(oldest.id!==item.id)
+    await metadata(folder,oldest)
+    const result=await request('files/'+oldest.id+'?fields=trashed',{trashed:true})
+    assert(result.trashed)
+    state.history.shift()
+    save(ledger,state)
+  }
+}
+async function run(){
+  assert.equal(process.cwd(),root)
+  const task=process.argv[2]
+  if(task==='setup')setup()
+  if(task==='transfer')return transfer()
+  assert(['setup','preflight','audit'].includes(task))
+  const folder=await checkTarget(0)
+  if(task==='audit'){
+    const ledger=json(vault+'/ledger.json')
+    const latest=ledger.history.at(-1)
+    assert(ledger.folder===folder&&read(vault+'/latest')===latest.stamp)
+    await metadata(folder,latest)
+  }
+  console.log('Drive account, limited access, available space and privacy verified')
+}
+run().catch(()=>{console.log('Drive check stopped at '+stage);process.exitCode=1})

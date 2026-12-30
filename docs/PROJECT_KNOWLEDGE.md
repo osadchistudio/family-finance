@@ -1737,3 +1737,13 @@ offsite job without replacing it, install a checksum-pinned rclone in a
 protected directory and create an independent temporary age recipient for
 private provisioning. The application, existing backup job and all archives
 stay unchanged while a Drive recovery drill is prepared.
+
+### 2026-12-30 — Verify a private Google Drive recovery
+Updated `.github/workflows/readiness.yml`, `.gitignore`, `ops/stage.sh`,
+`ops/drive.cjs`, `ops/drive.sh` and `docs/PROJECT_KNOWLEDGE.md`. Decrypt the
+scoped OAuth configuration only on the host and force renewal before use.
+Check folder ownership, sharing and remaining space. Encrypt a verified local
+snapshot and compare the downloaded archive with its original before a test
+restore in a disposable database. New Drive uploads support 30-day rotation to
+trash for this job's own unchanged files only. The existing offsite cron entry
+and previously stored backups are preserved throughout the recovery drill.

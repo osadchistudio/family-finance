@@ -71,7 +71,9 @@ async function checkTarget(bytes){
   stage='bound account folder'
   assert(read(config).match(/^root_folder_id\s*=\s*(\S+)/m)?.[1]===folder)
   stage='rclone renewal'
-  client(['about','ffdrive:','--json'])
+  // Trigger renewal with a narrow list of our folder. The official Drive
+  // metadata request below checks storage quota and account ownership once.
+  client(['lsjson','ffdrive:','--max-depth','1','--files-only','--no-modtime','--no-mimetype'])
   const about=await request('about?fields=user(permissionId),storageQuota(limit,usage)')
   stage='account identity'
   assert.equal(about.user.permissionId,owner)
@@ -159,7 +161,10 @@ run().catch(err=>{
     fs.appendFileSync(vault+'/client-errors.log',detail,{mode:0o600})
     if(/invalid_grant/i.test(detail))stage='authorization renewal declined'
     else if(/accessNotConfigured|insufficient.*scope/i.test(detail))stage='authorization scope'
-    else if(/quota|rate.limit/i.test(detail))stage='provider quota'
+    else if(/storageQuotaExceeded/i.test(detail))stage='account storage'
+    else if(/userRateLimitExceeded/i.test(detail))stage='temporary per-user rate limit'
+    else if(/rateLimitExceeded|quotaExceeded|rate limit exceeded|429/i.test(detail))stage='temporary provider rate limit'
+    else if(/not.authorized.to.file|insufficient.permissions|insufficientFilePermissions|appNotAuthorizedToFile/i.test(detail))stage='application file permission'
     else if(/file not found|directory not found/i.test(detail))stage='folder lookup'
     else if(/invalid.client/i.test(detail))stage='authorization client'
     else if(/timeout|unreachable|no such host|connection refused/i.test(detail))stage='network connection'
@@ -168,7 +173,8 @@ run().catch(err=>{
     else if(/permission denied|operation not permitted/i.test(detail))stage='host permission'
     else if(/unknown flag|unknown command|invalid argument/i.test(detail))stage='command syntax'
     else if(/couldn.t find root|root folder/i.test(detail))stage='root folder'
-    else if(/quota|storage|about/i.test(detail))stage='Drive account details'
+    else if(/invalid token|invalid Credentials|401/i.test(detail))stage='authentication'
+    else if(/Failed to create file system/i.test(detail))stage='client initialization'
     else if(/403|forbidden/i.test(detail))stage='Google access denied'
   }
   console.log('Drive check stopped at '+stage)

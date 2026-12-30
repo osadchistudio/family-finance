@@ -1758,3 +1758,9 @@ The active schedule stays unchanged.
 Updated `ops/drive.cjs` and `docs/PROJECT_KNOWLEDGE.md` to use the locally
 verified client invocation and capture failure details only in the private
 host directory. The existing backup remains enabled until restoration passes.
+
+### 2026-12-30 — Keep authorization independent of the quota helper
+Updated `ops/drive.cjs` and `docs/PROJECT_KNOWLEDGE.md`. Use a single
+folder-scoped listing to confirm renewal. Check user identity and free space
+directly through Drive metadata, avoiding a duplicate quota request. Keep all
+existing upload and recovery gates.

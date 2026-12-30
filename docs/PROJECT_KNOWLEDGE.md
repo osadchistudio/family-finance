@@ -1680,3 +1680,10 @@ Deploy/runtime impact:
 - No DB migration
 - No new environment variables
 - Fresh upload-time categorization should now be more consistent for repeat merchants that occasionally had one-off wrong historical categorization
+
+### 2026-12-30 — Verify the internal HTTPS upstream
+Updated `ops/release.sh` and `docs/PROJECT_KNOWLEDGE.md` after a loopback-only
+candidate could not be reached from the containerized reverse proxy. Publish
+the web listener on loopback and the validated private proxy bridge. Require
+the proxy to reach the candidate before switching, then verify public HTTPS.
+The database has no network interface or published port.

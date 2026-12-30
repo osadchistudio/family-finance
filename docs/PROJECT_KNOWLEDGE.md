@@ -1621,3 +1621,8 @@ Updated `ops/stage.sh` and `docs/PROJECT_KNOWLEDGE.md`. The host cron entry
 runs the protected local backup only after the validated migration marker
 exists. Additional metadata checks perform GET requests only and classify
 provider availability without logging responses.
+
+### 2026-12-30 — Check the application role
+Updated `ops/stage.sh` and `docs/PROJECT_KNOWLEDGE.md` to verify local socket
+authentication, expected application grants and separation of administration
+privileges. Only a read-only transaction and metadata checks are used.

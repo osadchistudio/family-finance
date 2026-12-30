@@ -25,63 +25,30 @@ release=$(readlink -f current)
 test -f "$release/app/server.js"
 echo 'Private backup permissions, network isolation and schedule confirmed'
 test "$(uname -m)" = x86_64
-test -s ops/.ff-recipient
-grep -Eq '^age1pq1[a-z0-9]+$' ops/.ff-recipient
-install -d -m 700 private/offsite
-if [ -e private/offsite/recipient ]; then
-  cmp -s private/offsite/recipient ops/.ff-recipient
-else
-  install -m 600 ops/.ff-recipient private/offsite/recipient
-fi
-node ops/offsite.cjs preflight
-if [ ! -x private/offsite/age ]; then
-  pkg=private/offsite/age-v1.4.0-linux-amd64.tar.gz
-  curl --proto '=https' --proto-redir '=https' --max-time 90 -fsSL https://github.com/FiloSottile/age/releases/download/v1.4.0/age-v1.4.0-linux-amd64.tar.gz -o "$pkg"
-  printf '%s  %s\n' 63d2f666efd5456eff86c956449ecb322f2b6eb6c5a5af4714ebb318650867cd "$pkg" | sha256sum --check - >/dev/null
-  tar -xzf "$pkg" -C private/offsite --strip-components=1 age/age age/age-keygen
-  chmod 700 private/offsite/age private/offsite/age-keygen
-fi
-test "$(private/offsite/age --version)" = v1.4.0
-printf 'probe' | private/offsite/age -R private/offsite/recipient >/dev/null
-echo 'Pinned encryption tool and recipient verified'
 test -s private/offsite/restore-tested
-test -s private/offsite/ledger.json
-test -s private/offsite/latest
-# Run the ordinary single-recipient path once with the scheduler's reduced environment.
-run_backup(){
-  env -i SHELL=/bin/sh HOME=/root LOGNAME=root USER=root PATH=/usr/local/bin:/usr/bin:/bin /bin/bash /var/lib/family-finance/ops/offsite.sh
-}
-if [ ! -s private/offsite/schedule-verified ]; then
-  bash ops/backup.sh
-  run_backup
-  test "$(cat private/offsite/restore-tested)" != "$(cat private/offsite/latest)"
-  test -f "backups/$(cat private/offsite/latest)/complete"
-  run_backup
+cmp -s private/offsite/recipient ops/.ff-recipient
+cmp -s private/offsite/cron.expected /etc/cron.d/family-finance-offsite
+vault=private/drive
+install -d -m 700 "$vault"
+if [ ! -x "$vault/rclone" ]; then
+  pkg="$vault/rclone-v1.76.1-linux-amd64.zip"
+  curl --proto '=https' --proto-redir '=https' --max-time 100 -fsSL https://downloads.rclone.org/v1.76.1/rclone-v1.76.1-linux-amd64.zip -o "$pkg"
+  printf '%s  %s\n' 76e009a1d5d9325eeec3f9e0f6140c48f7b06a8cc66cec4d8ce8f1024ffa6c31 "$pkg" | sha256sum --check - >/dev/null
+  python3 - "$pkg" <<'PY'
+import zipfile,sys,os
+with zipfile.ZipFile(sys.argv[1]) as z:
+    with open('private/drive/rclone.new','wb') as f: f.write(z.read('rclone-v1.76.1-linux-amd64/rclone'))
+os.chmod('private/drive/rclone.new',0o700)
+os.replace('private/drive/rclone.new','private/drive/rclone')
+PY
 fi
-node <<'JS'
-const fs=require('node:fs'),assert=require('node:assert/strict'),crypto=require('node:crypto')
-const read=n=>fs.readFileSync('private/offsite/'+n,'utf8').trim()
-const data=JSON.parse(read('ledger.json'))
-assert.equal(data.bucket,'ff-offsite-'+crypto.createHash('sha256').update(read('recipient')).digest('hex').slice(0,16))
-assert(data.history.some(v=>v.stamp===read('latest')&&v.checked&&v.parts.length>0))
-assert(data.pending.length===0)
-assert(data.history.length<=14)
-assert(data.history.reduce((n,v)=>n+v.bytes,0)<=650000000)
-assert(new Date(read('last-success')).valueOf()>Date.now()-86400000)
-JS
-echo 'Normal encrypted backup and retry behavior verified'
-job=/etc/cron.d/family-finance-offsite
-candidate=private/offsite/cron.expected
-cat > "$candidate" <<'SCHEDULE'
-SHELL=/bin/sh
-PATH=/usr/local/bin:/usr/bin:/bin
-45 2,8,14,20 * * * root umask 077; /bin/bash /var/lib/family-finance/ops/offsite.sh >>/var/lib/family-finance/private/offsite/cron.log 2>&1
-SCHEDULE
-if [ ! -e "$job" ]; then
-  install -o root -g root -m 644 "$candidate" "$job"
+"$vault/rclone" version | grep -Fx 'rclone v1.76.1' >/dev/null
+echo 'Verified transfer utility and unchanged active backup'
+# A separate public recipient wraps the Drive grant during one-time provisioning.
+# Only this public half is emitted. It cannot read any backup or authorize Drive.
+if [ ! -s "$vault/transport.key" ]; then
+  private/offsite/age-keygen -pq=false -o "$vault/transport.key" 2>/dev/null
 fi
-cmp -s "$candidate" "$job"
-test "$(stat -c %u:%g:%a "$job")" = 0:0:644
-systemctl is-active --quiet cron
-date -u +%FT%TZ > private/offsite/schedule-verified
-echo 'Independent offsite schedule installed and verified'
+recipient=$(private/offsite/age-keygen -y "$vault/transport.key")
+[[ "$recipient" =~ ^age1[a-z0-9]{58}$ ]]
+printf 'Transport public recipient %s\n' "$recipient"

@@ -1730,3 +1730,10 @@ backup to about 100 MB to bound use of the free project. Oversized archives
 stop locally. The original 02:22 job and production configuration do not
 depend on external storage. Review private/offsite/last-success and cron.log
 on the host if a daily upload is missing.
+
+### 2026-12-30 — Prepare private Drive transport
+Updated `ops/stage.sh` and `docs/PROJECT_KNOWLEDGE.md`. Verify the active
+offsite job without replacing it, install a checksum-pinned rclone in a
+protected directory and create an independent temporary age recipient for
+private provisioning. The application, existing backup job and all archives
+stay unchanged while a Drive recovery drill is prepared.

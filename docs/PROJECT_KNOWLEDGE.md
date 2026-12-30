@@ -1753,3 +1753,8 @@ Updated `ops/drive.cjs` and `docs/PROJECT_KNOWLEDGE.md`. Accept spacing
 changes in rewritten INI fields after OAuth refresh, validate the bound folder
 and scope again, and distinguish failure steps without printing private errors.
 The active schedule stays unchanged.
+
+### 2026-12-30 — Match the tested token renewal command
+Updated `ops/drive.cjs` and `docs/PROJECT_KNOWLEDGE.md` to use the locally
+verified client invocation and capture failure details only in the private
+host directory. The existing backup remains enabled until restoration passes.

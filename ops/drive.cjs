@@ -32,7 +32,7 @@ function setup(){
 }
 function client(args){
   return execFileSync(vault+'/rclone',['--config',config,'--cache-dir',vault+'/cache','--retries','2',
-    '--low-level-retries','3','--contimeout','15s','--timeout','90s','--log-level','ERROR',...args],
+    '--low-level-retries','3','--contimeout','15s','--timeout','90s','--log-level','NOTICE',...args],
     {stdio:['ignore','pipe','pipe'],timeout:160000,encoding:'utf8'})
 }
 function access(){
@@ -151,13 +151,25 @@ async function run(){
   console.log('Drive account, limited access, available space and privacy verified')
 }
 run().catch(err=>{
+  if(err.status!==undefined) {
+    console.log('Transfer utility exit status '+(Number.isInteger(err.status)?err.status:'interrupted'))
+  }
   if(err.stderr){
     const detail=String(err.stderr)
+    fs.appendFileSync(vault+'/client-errors.log',detail,{mode:0o600})
     if(/invalid_grant/i.test(detail))stage='authorization renewal declined'
     else if(/accessNotConfigured|insufficient.*scope/i.test(detail))stage='authorization scope'
     else if(/quota|rate.limit/i.test(detail))stage='provider quota'
     else if(/file not found|directory not found/i.test(detail))stage='folder lookup'
     else if(/invalid.client/i.test(detail))stage='authorization client'
+    else if(/timeout|unreachable|no such host|connection refused/i.test(detail))stage='network connection'
+    else if(/failed to parse|unmarshal|invalid character/i.test(detail))stage='client configuration format'
+    else if(/couldn.t fetch token|oauth2|token expired/i.test(detail))stage='provider token renewal'
+    else if(/permission denied|operation not permitted/i.test(detail))stage='host permission'
+    else if(/unknown flag|unknown command|invalid argument/i.test(detail))stage='command syntax'
+    else if(/couldn.t find root|root folder/i.test(detail))stage='root folder'
+    else if(/quota|storage|about/i.test(detail))stage='Drive account details'
+    else if(/403|forbidden/i.test(detail))stage='Google access denied'
   }
   console.log('Drive check stopped at '+stage)
   process.exitCode=1

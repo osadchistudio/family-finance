@@ -19,17 +19,6 @@ function save(path,obj){
   fs.writeFileSync(tmp,JSON.stringify(obj),{flag:'wx',mode:0o600})
   fs.renameSync(tmp,path)
 }
-function setup(){
-  stage='grant installation'
-  const {folder,owner,token}=JSON.parse(fs.readFileSync(0,'utf8'))
-  assert(id(folder)&&id(owner)&&token.access_token&&token.refresh_token)
-  assert(token.token_type==='Bearer'&&Date.parse(token.expiry))
-  if(fs.existsSync(target))assert.deepEqual(json(target),{owner,folder})
-  else save(target,{owner,folder})
-  // Force the first host run to renew the access token using the scoped grant.
-  token.expiry='2000-01-01T00:00:00Z'
-  if(!fs.existsSync(config))fs.writeFileSync(config,'[ffdrive]\ntype = drive\nscope = drive.file\nroot_folder_id = '+folder+'\ntoken = '+JSON.stringify(token)+'\n',{flag:'wx',mode:0o600})
-}
 function once(args){
   return execFileSync(vault+'/rclone',['--config',config,'--cache-dir',vault+'/cache','--retries','4','--retries-sleep','5s',
     '--low-level-retries','3','--contimeout','15s','--timeout','90s','--log-level','NOTICE',...args],
@@ -170,9 +159,8 @@ async function transfer(){
 async function run(){
   assert.equal(process.cwd(),root)
   const task=process.argv[2]
-  if(task==='setup')setup()
   if(task==='transfer')return transfer()
-  assert(['setup','preflight','audit'].includes(task))
+  assert(['preflight','audit'].includes(task))
   const folder=await checkTarget(0)
   if(task==='audit'){
     const ledger=json(vault+'/ledger.json')
@@ -188,7 +176,6 @@ run().catch(err=>{
   }
   if(err.stderr){
     const detail=String(err.stderr)
-    fs.appendFileSync(vault+'/client-errors.log',detail,{mode:0o600})
     if(/invalid_grant/i.test(detail))stage='authorization renewal declined'
     else if(/accessNotConfigured|insufficient.*scope/i.test(detail))stage='authorization scope'
     else if(/storageQuotaExceeded/i.test(detail))stage='account storage'

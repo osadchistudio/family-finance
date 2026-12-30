@@ -1787,3 +1787,10 @@ local dump, previous cron configuration and all previous provider backups.
 Remove the one-time grant handoff from the workflow and retire its transport
 key. The Drive-only job checks at 02:45, 08:45, 14:45 and 20:45 host time
 and skips snapshots it has already uploaded.
+
+### 2026-12-30 — Retire one-time Drive setup
+Updated `ops/stage.sh`, `ops/drive.cjs` and `docs/PROJECT_KNOWLEDGE.md`.
+Replace the recent-drill cutover gate with an ongoing check of both schedules,
+the latest private Drive archive, recovery evidence and absence of provisioning
+material. Remove the single-use installer and keep only classified failures.
+Re-running readiness no longer switches storage or creates new backup data.

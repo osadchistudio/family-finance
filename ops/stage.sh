@@ -36,48 +36,28 @@ test -f "backups/$proof/finance.check"
 test "$(stat -c %u:%a "$vault/rclone.conf")" = 0:600
 job=/etc/cron.d/family-finance-offsite
 next="$vault/cron.expected"
-cat > "$next" <<'CRON'
+cmp -s "$next" - <<'CRON'
 SHELL=/bin/sh
 PATH=/usr/local/bin:/usr/bin:/bin
 45 2,8,14,20 * * * root umask 077; /bin/bash /var/lib/family-finance/ops/drive.sh >>/var/lib/family-finance/private/drive/cron.log 2>&1
 CRON
-run_backup(){
-  env -i SHELL=/bin/sh HOME=/root LOGNAME=root USER=root PATH=/usr/local/bin:/usr/bin:/bin /bin/bash /var/lib/family-finance/ops/drive.sh
-}
-node <<'JS'
-const fs=require('node:fs'),assert=require('node:assert/strict')
-const read=file=>fs.readFileSync('private/drive/'+file,'utf8').trim()
-const state=JSON.parse(read('ledger.json'))
-assert(state.folder===JSON.parse(read('target.json')).folder)
-assert(state.history.some(v=>v.stamp===read('restore-tested')&&v.at>Date.now()-86400000))
-JS
-if ! cmp -s "$next" "$job"; then
-  cmp -s private/offsite/cron.expected "$job"
-  # Test an ordinary single-recipient archive in the exact cron environment.
-  bash ops/backup.sh
-  run_backup
-  test "$(cat "$vault/latest")" != "$proof"
-  test -s "backups/$(cat "$vault/latest")/finance.dump"
-  test "$(cat "$vault/latest")" = "$(find backups -mindepth 2 -maxdepth 2 -name complete -printf '%h\n' | sed -n 's|^backups/\(20[0-9]\{6\}T[0-9]\{6\}\)$|\1|p' | LC_ALL=C sort | tail -1)"
-  ledger=$(sha256sum "$vault/ledger.json")
-  run_backup
-  test "$ledger" = "$(sha256sum "$vault/ledger.json")"
-  echo 'Regular Drive backup and duplicate suppression verified'
-  exec 6>offsite.lock; flock -n 6
-  cmp -s private/offsite/cron.expected "$job"
-  cp -n "$job" "$vault/previous.cron"
-  tmp=$(mktemp /etc/cron.d/.ff-drive.XXXXXXXX)
-  install -m 0644 -o root -g root "$next" "$tmp"
-  mv -f "$tmp" "$job"
-  echo 'Backup schedule changed after successful restore'
-fi
+test -s "$vault/schedule-verified"
+test ! -e "$vault/transport.key"
+test ! -e ops/.sealed-drive
 cmp -s "$next" "$job"
 test "$(stat -c %u:%g:%a "$job")" = 0:0:644
 systemctl is-active --quiet cron
 test -s private/offsite/ledger.json
 cmp -s private/offsite/cron.expected "$vault/previous.cron"
-# Discard only temporary transport artifacts, never the backup recovery key.
-rm -f -- "$vault/transport.key" ops/.sealed-drive
 if grep -sE '^[^#].*family-finance/ops/offsite\.sh' /etc/crontab /etc/cron.d/* /var/spool/cron/crontabs/root >/dev/null; then exit 1; fi
-date -u +%FT%TZ > "$vault/schedule-verified"
-echo 'Drive-only offsite schedule and unchanged local backup confirmed'
+node <<'JS'
+const fs=require('node:fs'),assert=require('node:assert/strict')
+const read=n=>fs.readFileSync('private/drive/'+n,'utf8').trim()
+const state=JSON.parse(read('ledger.json'))
+assert(state.folder===JSON.parse(read('target.json')).folder)
+assert(state.history.at(-1).stamp===read('latest'))
+assert(read('latest')!==read('restore-tested'))
+assert(Date.parse(read('last-success'))>Date.now()-36*3600000)
+JS
+node ops/drive.cjs audit
+echo 'Drive-only cron, current private archive and recovery evidence verified'

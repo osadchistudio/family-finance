@@ -1598,3 +1598,10 @@ Added `ops/database.sh` and updated `.github/workflows/readiness.yml` and
 dedicated PostgreSQL 17 data directory, a socket-only container and a restricted
 application role. It preserves existing databases and does not switch application
 traffic or connect to the source database.
+
+### 2026-12-30 — Rehearse a private backup
+Added `ops/stage.sh`, `ops/empty-schema.sql` and `ops/backup.sh`. Updated
+`.github/workflows/readiness.yml` and `docs/PROJECT_KNOWLEDGE.md`. The schema is
+generated from Prisma for an empty private database only. Restore checks use a
+separate temporary database and compare the complete ordered rows. Source
+metadata access is read-only. Application traffic remains unchanged.

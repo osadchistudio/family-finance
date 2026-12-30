@@ -1747,3 +1747,9 @@ snapshot and compare the downloaded archive with its original before a test
 restore in a disposable database. New Drive uploads support 30-day rotation to
 trash for this job's own unchanged files only. The existing offsite cron entry
 and previously stored backups are preserved throughout the recovery drill.
+
+### 2026-12-30 — Verify refreshed client configuration
+Updated `ops/drive.cjs` and `docs/PROJECT_KNOWLEDGE.md`. Accept spacing
+changes in rewritten INI fields after OAuth refresh, validate the bound folder
+and scope again, and distinguish failure steps without printing private errors.
+The active schedule stays unchanged.

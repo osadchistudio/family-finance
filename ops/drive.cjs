@@ -37,8 +37,11 @@ function client(args){
 }
 function access(){
   const data=read(config)
-  assert(/^scope = drive\.file$/m.test(data))
-  const token=JSON.parse(data.match(/^token = (.+)$/m)[1])
+  stage='scope verification'
+  assert(/^scope\s*=\s*drive\.file\s*$/m.test(data))
+  stage='refreshed token parsing'
+  const token=JSON.parse(data.match(/^token\s*=\s*(.+)$/m)[1])
+  stage='refreshed token lifetime'
   assert(token.refresh_token&&Date.parse(token.expiry)>Date.now())
   return token.access_token
 }
@@ -50,7 +53,9 @@ async function request(path,patch){
     options.method='PATCH'
     options.body=JSON.stringify(patch)
   }
+  stage='Drive metadata request'
   const res=await fetch('https://www.googleapis.com/drive/v3/'+path,options)
+  if(!res.ok&&[400,401,403,404,429].includes(res.status))stage='Drive metadata HTTP '+res.status
   assert(res.ok)
   return res.json()
 }
@@ -58,18 +63,24 @@ function privateFile(f){
   assert(f.ownedByMe===true&&f.shared===false&&f.trashed===false&&id(f.id))
 }
 async function checkTarget(bytes){
-  stage='refresh and capacity'
+  stage='folder identity'
   const {folder,owner}=json(target)
   assert(id(folder)&&id(owner))
+  stage='protected configuration'
   assert.equal(fs.statSync(config).mode&0o077,0)
-  assert(read(config).split('\n').includes('root_folder_id = '+folder))
+  stage='bound account folder'
+  assert(read(config).match(/^root_folder_id\s*=\s*(\S+)/m)?.[1]===folder)
+  stage='rclone renewal'
   client(['about','ffdrive:','--json'])
   const about=await request('about?fields=user(permissionId),storageQuota(limit,usage)')
+  stage='account identity'
   assert.equal(about.user.permissionId,owner)
+  stage='storage headroom'
   const free=Number(about.storageQuota.limit)-Number(about.storageQuota.usage)
   assert(Number.isSafeInteger(free)&&free>bytes+100000000)
   stage='private folder'
   const f=await request('files/'+folder+'?fields=id,mimeType,name,trashed,ownedByMe,shared')
+  stage='folder privacy'
   privateFile(f)
   assert(f.id===folder&&f.mimeType==='application/vnd.google-apps.folder'&&f.name==='Family Finance Backups')
   return folder
@@ -77,8 +88,10 @@ async function checkTarget(bytes){
 async function metadata(folder,item){
   assert(id(item.id)&&/^ff-20\d{6}T\d{6}-[0-9a-f]{20}\.tar\.age$/.test(item.name))
   const file=await request('files/'+item.id+'?fields=id,name,size,parents,sha256Checksum,trashed,ownedByMe,shared')
+  stage='object privacy'
   privateFile(file)
   assert(file.id===item.id&&file.name===item.name&&file.parents.length===1&&file.parents[0]===folder)
+  stage='Drive checksum'
   assert(Number(file.size)===item.bytes&&file.sha256Checksum===item.digest)
 }
 async function transfer(){
@@ -137,4 +150,15 @@ async function run(){
   }
   console.log('Drive account, limited access, available space and privacy verified')
 }
-run().catch(()=>{console.log('Drive check stopped at '+stage);process.exitCode=1})
+run().catch(err=>{
+  if(err.stderr){
+    const detail=String(err.stderr)
+    if(/invalid_grant/i.test(detail))stage='authorization renewal declined'
+    else if(/accessNotConfigured|insufficient.*scope/i.test(detail))stage='authorization scope'
+    else if(/quota|rate.limit/i.test(detail))stage='provider quota'
+    else if(/file not found|directory not found/i.test(detail))stage='folder lookup'
+    else if(/invalid.client/i.test(detail))stage='authorization client'
+  }
+  console.log('Drive check stopped at '+stage)
+  process.exitCode=1
+})

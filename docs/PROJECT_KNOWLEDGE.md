@@ -1637,3 +1637,7 @@ Updated `ops/stage.sh` and `docs/PROJECT_KNOWLEDGE.md` to match this site's
 existing upstream against local Docker bridge addresses. Only a verified
 private address can be saved on the application host. Proxy configuration
 and other applications are not changed.
+
+### 2026-12-30 — Match active Caddy routing
+Updated `ops/stage.sh` and `docs/PROJECT_KNOWLEDGE.md` to verify the existing
+proxy's internal route to the login page using read-only configuration data.

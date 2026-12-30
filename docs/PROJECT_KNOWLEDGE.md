@@ -1631,3 +1631,9 @@ privileges. Only a read-only transaction and metadata checks are used.
 Changed `ops/stage.sh` and `docs/PROJECT_KNOWLEDGE.md` to inspect local
 reverse proxy compatibility and the public login response before activation.
 This check leaves the current process and data intact.
+
+### 2026-12-30 — Confirm the internal web bridge
+Updated `ops/stage.sh` and `docs/PROJECT_KNOWLEDGE.md` to match this site's
+existing upstream against local Docker bridge addresses. Only a verified
+private address can be saved on the application host. Proxy configuration
+and other applications are not changed.

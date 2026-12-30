@@ -1626,3 +1626,8 @@ provider availability without logging responses.
 Updated `ops/stage.sh` and `docs/PROJECT_KNOWLEDGE.md` to verify local socket
 authentication, expected application grants and separation of administration
 privileges. Only a read-only transaction and metadata checks are used.
+
+### 2026-12-30 — Confirm upstream routing
+Changed `ops/stage.sh` and `docs/PROJECT_KNOWLEDGE.md` to inspect local
+reverse proxy compatibility and the public login response before activation.
+This check leaves the current process and data intact.

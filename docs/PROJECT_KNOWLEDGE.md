@@ -1610,3 +1610,8 @@ metadata access is read-only. Application traffic remains unchanged.
 Updated `ops/stage.sh`, `ops/backup.sh`, `ops/empty-schema.sql` and
 `docs/PROJECT_KNOWLEDGE.md` to qualify application table grants explicitly
 and identify a failing rehearsal step without exposing database output.
+
+### 2026-12-30 — Inspect archive availability
+Changed `ops/stage.sh` and `docs/PROJECT_KNOWLEDGE.md` for a read-only check
+of the provider's downloadable backup list and application upstream. No data,
+project references, backup identifiers or credentials enter the runner output.

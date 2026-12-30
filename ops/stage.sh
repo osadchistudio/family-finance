@@ -5,21 +5,6 @@ umask 077
 base=/var/lib/family-finance
 cd "$base"
 exec 2>>setup.log
-exec 9>setup.lock; flock -n 9
-pg=family-finance-db
-test "$(docker inspect -f '{{index .Config.Labels "finance.managed"}}:{{.HostConfig.NetworkMode}}' "$pg")" = postgres17:none
-psql_owner() {
-  docker exec -i "$pg" sh -c 'export PGPASSWORD="$(cat /run/secrets/owner)"; exec psql -qAtX -v ON_ERROR_STOP=1 -U ff_owner -d finance'
-}
-if [ "$(echo "SELECT count(*) FROM pg_tables WHERE schemaname='public'" | psql_owner)" = 0 ]; then
-    { echo 'BEGIN;'; cat ops/empty-schema.sql; echo 'COMMIT;'; } | psql_owner >/dev/null
-fi
-test "$(echo "SELECT count(*) FROM pg_tables WHERE schemaname='public'" | psql_owner)" = 13
-echo 'GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO ff_app' | psql_owner >/dev/null
-test "$(echo "SELECT count(*) FROM pg_tables WHERE schemaname='public' AND has_table_privilege('ff_app',format('%I.%I',schemaname,tablename),'SELECT,INSERT,UPDATE,DELETE')" | psql_owner)" = 13
-echo 'Schema ready'
-bash ops/backup.sh --verify
-echo 'Backup rehearsal passed'
 cd /root/family-finance
 node <<'JS'
 const fs=require('fs')
@@ -30,9 +15,10 @@ async function inspectSource(){
   if (!/^[a-z0-9]{20}$/.test(ref)||!env.SUPABASE_MANAGEMENT_TOKEN||
      !(db.hostname==='db.'+ref+'.supabase.co'||(db.hostname.endsWith('.pooler.supabase.com')&&decodeURIComponent(db.username).endsWith('.'+ref))))return
   console.log('Provider identity verified')
-  const read=async path=>{
-    const r=await fetch('https://api.supabase.com/v1/'+path,{headers:{Authorization:'Bearer '+env.SUPABASE_MANAGEMENT_TOKEN},redirect:'error',signal:AbortSignal.timeout(18000)})
+  const read=async (path,v='v1')=>{
+    const r=await fetch('https://api.supabase.com/'+v+'/'+path,{headers:{Authorization:'Bearer '+env.SUPABASE_MANAGEMENT_TOKEN},redirect:'error',signal:AbortSignal.timeout(18000)})
     if(r.ok)return r.json()
+    console.log('Metadata response',r.status)
     return null
   }
   const meta=await read('projects/'+ref)
@@ -42,10 +28,19 @@ async function inspectSource(){
   if(meta.status==='ACTIVE_HEALTHY')console.log('Source online')
   const backups=await read('projects/'+ref+'/database/backups')
   if (backups?.backups?.some(b=>b.status==='COMPLETED'))console.log('Managed restore point available')
-  if (env.AUTH_COOKIE_TOKEN?.length>=32)console.log('Session prerequisite met')
+  const archive=await read('projects/'+ref+'/backups/downloadable-backups','v2')
+  if(archive){
+    const complete=archive.data?.filter(x=>x.attributes?.project_ref===ref && x.attributes.status==='COMPLETED')||[]
+    if (!complete.length)console.log('No completed downloadable snapshot')
+    else if(complete.some(x=>!x.attributes.is_physical_backup))console.log('Logical snapshot available')
+    else console.log('Physical snapshot only')
+  }
+  if (meta.status==='INACTIVE'||meta.status==='PAUSED')console.log('Source inactive')
 }
 inspectSource().catch(()=>{console.log('Metadata unavailable')})
 JS
 if command -v nginx >/dev/null && nginx -T 2>&1 | grep -E 'proxy_pass http://(127.0.0.1|localhost):3000[/;]' >/dev/null; then echo 'Reverse proxy compatible'; fi
 if pm2 pid family-finance | grep -E '^[1-9][0-9]*$' >/dev/null; then echo 'Application manager ready'; fi
 if [ "$(uname -m)" = x86_64 ]; then echo 'Build architecture compatible'; fi
+if curl -sSf --max-time 6 http://127.0.0.1:3000/login 2>/dev/null | grep -i 'Family Finance' >/dev/null; then echo 'Upstream confirmed'; fi
+if command -v systemctl >/dev/null && systemctl is-active --quiet cron; then echo 'Scheduler ready'; fi

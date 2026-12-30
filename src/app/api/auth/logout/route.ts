@@ -1,7 +1,10 @@
+import { checkAccess } from '@/lib/access';
 import { NextResponse } from 'next/server';
 import { AUTH_COOKIE_NAME } from '@/lib/auth';
 
 export async function POST() {
+  const denied = await checkAccess();
+  if (denied) return denied;
   const response = NextResponse.json({ success: true });
   response.cookies.set({
     name: AUTH_COOKIE_NAME,

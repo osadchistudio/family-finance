@@ -1,9 +1,12 @@
+import { checkAccess } from '@/lib/access';
 import { NextRequest, NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
 import { getTelegramReminderSettings, saveTelegramReminderSettings } from '@/lib/system-settings';
 import { normalizeTelegramReminderSettings } from '@/lib/telegram-reminder-config';
 
 export async function GET() {
+  const denied = await checkAccess();
+  if (denied) return denied;
   try {
     const settings = await getTelegramReminderSettings();
 
@@ -27,6 +30,8 @@ export async function GET() {
 }
 
 export async function POST(request: NextRequest) {
+  const denied = await checkAccess();
+  if (denied) return denied;
   try {
     const body = await request.json();
     const settings = normalizeTelegramReminderSettings(body);

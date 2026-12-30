@@ -1,8 +1,19 @@
 import crypto from 'crypto';
 
-// Use a secret from environment or generate a consistent one based on machine
+export class EncryptionConfigurationError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'EncryptionConfigurationError';
+  }
+}
+
 const getEncryptionKey = (): Buffer => {
-  const secret = process.env.ENCRYPTION_SECRET || 'family-finance-default-key-2024';
+  const secret = process.env.ENCRYPTION_SECRET?.trim();
+  if (!secret || secret.length < 32) {
+    throw new EncryptionConfigurationError(
+      'ENCRYPTION_SECRET must be configured with at least 32 characters'
+    );
+  }
   return crypto.scryptSync(secret, 'salt', 32);
 };
 

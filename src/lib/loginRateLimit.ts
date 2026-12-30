@@ -23,15 +23,8 @@ function cleanupStale(now: number) {
 }
 
 export function getClientIp(request: NextRequest): string {
-  const forwardedFor = request.headers.get('x-forwarded-for');
-  if (forwardedFor) {
-    return forwardedFor.split(',')[0].trim();
-  }
-
-  const realIp = request.headers.get('x-real-ip');
-  if (realIp) return realIp.trim();
-
-  return 'unknown';
+  // The deployment only accepts connections from the loopback reverse proxy.
+  return request.headers.get('x-real-ip')?.trim().slice(0, 64) || 'unknown';
 }
 
 export function checkLoginRateLimit(ip: string): {

@@ -1,3 +1,4 @@
+import { checkAccess } from '@/lib/access';
 import { revalidatePath } from 'next/cache';
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
@@ -6,6 +7,8 @@ export async function DELETE(
   _request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  const denied = await checkAccess();
+  if (denied) return denied;
   try {
     const { id } = await params;
 

@@ -10,6 +10,8 @@ type PdfParseResult = {
 };
 
 export async function extractPdfPagesWithPdfParse(buffer: Buffer): Promise<string[]> {
+  // pdf-parse v1 exposes a CommonJS callable rather than an ESM export.
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
   const pdfParse = require('pdf-parse') as (input: Buffer) => Promise<PdfParseResult>;
   const { text } = await pdfParse(buffer);
   const normalizedText = String(text ?? '');

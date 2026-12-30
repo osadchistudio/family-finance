@@ -1,3 +1,4 @@
+import { requirePageSession } from '@/lib/access';
 import { prisma } from '@/lib/prisma';
 import { RecurringExpensesList } from '@/components/recurring/RecurringExpensesList';
 import { Decimal } from 'decimal.js';
@@ -100,6 +101,7 @@ async function getIncomeBaseline(periodMode: PeriodMode) {
 }
 
 export default async function RecurringPage() {
+  await requirePageSession();
   const periodMode = await getPeriodModeSetting();
   const [transactions, incomeBaseline] = await Promise.all([
     getRecurringTransactions(),

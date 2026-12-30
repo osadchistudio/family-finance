@@ -1,3 +1,4 @@
+import { checkAccess } from '@/lib/access';
 import { NextRequest, NextResponse } from 'next/server';
 import { getTelegramBotService } from '@/services/telegram/TelegramBotService';
 
@@ -9,6 +10,8 @@ import { getTelegramBotService } from '@/services/telegram/TelegramBotService';
  * Body: { "webhookUrl": "https://your-domain.com/api/telegram/webhook" }
  */
 export async function POST(request: NextRequest): Promise<NextResponse> {
+  const denied = await checkAccess();
+  if (denied) return denied;
   try {
     if (!process.env.TELEGRAM_BOT_TOKEN) {
       return NextResponse.json(
@@ -27,14 +30,10 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       );
     }
 
-    // Validate URL
-    try {
-      new URL(webhookUrl);
-    } catch {
-      return NextResponse.json(
-        { error: 'Invalid webhookUrl format' },
-        { status: 400 }
-      );
+    const base = process.env.APP_BASE_URL || 'https://osadchi-systems.com';
+    if (!base.startsWith('https://') || webhookUrl !== new URL('/api/telegram/webhook', base).href ||
+        !process.env.TELEGRAM_WEBHOOK_SECRET || !process.env.TELEGRAM_ALLOWED_CHAT_IDS?.trim()) {
+      return NextResponse.json({ error: 'Invalid webhook configuration' }, { status: 400 });
     }
 
     const botService = getTelegramBotService();
@@ -58,7 +57,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   } catch (error) {
     console.error('Telegram setup error:', error);
     return NextResponse.json(
-      { error: 'Failed to setup webhook', details: String(error) },
+      { error: 'Failed to setup webhook' },
       { status: 500 }
     );
   }
@@ -69,6 +68,8 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
  * Call this endpoint to disable the webhook
  */
 export async function DELETE(): Promise<NextResponse> {
+  const denied = await checkAccess();
+  if (denied) return denied;
   try {
     if (!process.env.TELEGRAM_BOT_TOKEN) {
       return NextResponse.json(
@@ -94,7 +95,7 @@ export async function DELETE(): Promise<NextResponse> {
   } catch (error) {
     console.error('Telegram webhook removal error:', error);
     return NextResponse.json(
-      { error: 'Failed to remove webhook', details: String(error) },
+      { error: 'Failed to remove webhook' },
       { status: 500 }
     );
   }

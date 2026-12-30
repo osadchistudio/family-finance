@@ -1,3 +1,4 @@
+import { checkAccess } from '@/lib/access';
 import { Prisma } from '@prisma/client';
 import { revalidatePath } from 'next/cache';
 import { NextRequest, NextResponse } from 'next/server';
@@ -284,6 +285,8 @@ export async function PATCH(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  const denied = await checkAccess();
+  if (denied) return denied;
   try {
     const { id } = await params;
     const body = await request.json();
@@ -336,7 +339,7 @@ export async function PATCH(
       : null;
 
     let matchedSimilarCount = 0;
-    let updatedSimilarIds: string[] = [];
+    const updatedSimilarIds: string[] = [];
     let propagationSkipped = false;
     let propagationSkippedDueToSafety = false;
     let mergedSimilarCount = 0;

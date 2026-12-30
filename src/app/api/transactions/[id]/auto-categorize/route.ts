@@ -1,3 +1,4 @@
+import { checkAccess } from '@/lib/access';
 import { NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
 import { prisma } from '@/lib/prisma';
@@ -30,6 +31,8 @@ export async function POST(
   _request: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  const denied = await checkAccess();
+  if (denied) return denied;
   try {
     const { id } = await params;
 

@@ -1,3 +1,4 @@
+import { requirePageSession } from '@/lib/access';
 import dayjs from 'dayjs';
 import { CategoryType } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
@@ -206,6 +207,7 @@ async function getBudgetPlannerData(periodMode: PeriodMode) {
 }
 
 export default async function MonthlySummaryPage() {
+  await requirePageSession();
   const periodMode = await getPeriodModeSetting();
   const [data, budgetPlannerData] = await Promise.all([
     getMonthlySummaryData(periodMode),

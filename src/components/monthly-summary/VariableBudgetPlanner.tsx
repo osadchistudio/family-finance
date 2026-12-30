@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { AlertCircle, CheckCircle2, Loader2, Save } from 'lucide-react';
 import { formatCurrency } from '@/lib/formatters';
 
@@ -85,11 +85,6 @@ export function VariableBudgetPlanner({
     () => periodOptions.find((period) => period.key === selectedPeriodKey) || null,
     [periodOptions, selectedPeriodKey]
   );
-
-  useEffect(() => {
-    setDraftItems(plansByPeriod[selectedPeriodKey]?.items || {});
-    setStatusMessage(null);
-  }, [selectedPeriodKey, plansByPeriod]);
 
   const monthsWithData = useMemo(
     () => months.filter((month) => month.transactionCount > 0),
@@ -296,7 +291,12 @@ export function VariableBudgetPlanner({
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-2">
         <select
           value={selectedPeriodKey}
-          onChange={(event) => setSelectedPeriodKey(event.target.value)}
+          onChange={(event) => {
+            const key = event.target.value;
+            setSelectedPeriodKey(key);
+            setDraftItems(plansByPeriod[key]?.items || {});
+            setStatusMessage(null);
+          }}
           className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white"
         >
           {periodOptions.map((period) => (

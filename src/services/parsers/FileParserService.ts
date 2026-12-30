@@ -1,4 +1,4 @@
-import * as XLSX from 'xlsx';
+import { readSheet } from 'read-excel-file/node';
 import { parse as csvParse } from 'csv-parse/sync';
 import iconv from 'iconv-lite';
 import dayjs from 'dayjs';
@@ -11,6 +11,12 @@ import { parseAmount } from '@/lib/formatters';
 import { BankHapoalimPdfParser } from './BankHapoalimPdfParser';
 import { IsracardPdfParser } from './IsracardPdfParser';
 import { extractPdfPages, extractPdfPagesWithPdfParse } from './pdfText';
+import {
+  SpreadsheetRow,
+  findCardNumberInSpreadsheetRows,
+  spreadsheetRowsToRecords,
+  spreadsheetRowsToSearchText,
+} from './spreadsheetRows';
 
 dayjs.extend(customParseFormat);
 
@@ -36,7 +42,7 @@ export class FileParserService {
   /**
    * Auto-detect institution from file content
    */
-  detectInstitution(buffer: Buffer, filename: string): Institution {
+  detectInstitution(buffer: Buffer): Institution {
     // Try different encodings
     let content = '';
     try {
@@ -46,6 +52,20 @@ export class FileParserService {
     }
 
     const lowerContent = content.toLowerCase();
+
+    for (const [institution, markers] of Object.entries(INSTITUTION_MARKERS)) {
+      if (markers.some((marker) => lowerContent.includes(marker.toLowerCase()))) {
+        return institution as Institution;
+      }
+    }
+
+    return 'OTHER';
+  }
+
+  private detectInstitutionFromSpreadsheetRows(
+    rows: readonly SpreadsheetRow[]
+  ): Institution {
+    const lowerContent = spreadsheetRowsToSearchText(rows).toLowerCase();
 
     for (const [institution, markers] of Object.entries(INSTITUTION_MARKERS)) {
       if (markers.some((marker) => lowerContent.includes(marker.toLowerCase()))) {
@@ -90,48 +110,6 @@ export class FileParserService {
   }
 
   /**
-   * Extract card number from Excel file by reading cell values
-   */
-  extractCardNumberFromExcel(buffer: Buffer): string | undefined {
-    try {
-      const workbook = XLSX.read(buffer, { type: 'buffer' });
-      const sheetName = workbook.SheetNames[0];
-      const sheet = workbook.Sheets[sheetName];
-      const range = XLSX.utils.decode_range(sheet['!ref'] || 'A1');
-
-      // Search first 10 rows for card number patterns
-      for (let r = range.s.r; r <= Math.min(range.e.r, 10); r++) {
-        for (let c = range.s.c; c <= range.e.c; c++) {
-          const cellAddress = XLSX.utils.encode_cell({ r, c });
-          const cell = sheet[cellAddress];
-          if (cell && cell.v != null) {
-            const cellValue = String(cell.v).trim();
-
-            // Patterns: "מסטרקארד - 0222", "גולד - מסטרקארד - 5595", "כרטיס 1234"
-            const patterns = [
-              /[-–]\s*(\d{4})(?:\s*$)/,
-              /כרטיס.*?(\d{4})/,
-              /card.*?(\d{4})/i,
-              /\*{4,}(\d{4})/,
-            ];
-
-            for (const pattern of patterns) {
-              const match = cellValue.match(pattern);
-              if (match && match[1]) {
-                return match[1];
-              }
-            }
-          }
-        }
-      }
-    } catch {
-      // Ignore Excel parse errors
-    }
-
-    return undefined;
-  }
-
-  /**
    * Main parsing entry point
    */
   async parseFile(
@@ -145,15 +123,49 @@ export class FileParserService {
       return this.parsePdf(buffer, filename);
     }
 
-    const detectedInstitution = institution || this.detectInstitution(buffer, filename);
+    const isLegacyExcel = /\.xls$/i.test(filename);
+    if (isLegacyExcel) {
+      return {
+        institution: institution || this.detectInstitution(buffer),
+        transactions: [],
+        rowCount: 0,
+        successCount: 0,
+        skippedRows: 0,
+        errors: ['קובצי XLS ישנים אינם נתמכים עוד מטעמי אבטחה. יש לשמור מחדש כ-XLSX או CSV.'],
+      };
+    }
+
+    const isExcel = /\.xlsx$/i.test(filename);
+    let spreadsheetRows: SpreadsheetRow[] | null = null;
+
+    if (isExcel) {
+      try {
+        spreadsheetRows = await readSheet(buffer) as SpreadsheetRow[];
+      } catch (error) {
+        const errorMsg = error instanceof Error ? error.message : 'Unknown Excel parsing error';
+        return {
+          institution: institution || 'OTHER',
+          transactions: [],
+          rowCount: 0,
+          successCount: 0,
+          skippedRows: 0,
+          errors: [errorMsg],
+        };
+      }
+    }
+
+    const detectedInstitution = institution || (
+      spreadsheetRows
+        ? this.detectInstitutionFromSpreadsheetRows(spreadsheetRows)
+        : this.detectInstitution(buffer)
+    );
     const config = PARSER_CONFIGS[detectedInstitution];
-    const isExcel = /\.xlsx?$/i.test(filename);
 
     // Extract card number for credit cards
     let cardNumber: string | undefined;
     if (detectedInstitution === 'ISRACARD' || detectedInstitution === 'LEUMI_CARD') {
-      if (isExcel) {
-        cardNumber = this.extractCardNumberFromExcel(buffer);
+      if (spreadsheetRows) {
+        cardNumber = findCardNumberInSpreadsheetRows(spreadsheetRows);
       }
       if (!cardNumber) {
         cardNumber = this.extractCardNumber(buffer, config.encoding);
@@ -164,8 +176,8 @@ export class FileParserService {
     const errors: string[] = [];
 
     try {
-      if (isExcel) {
-        rows = this.parseExcel(buffer);
+      if (spreadsheetRows) {
+        rows = spreadsheetRowsToRecords(spreadsheetRows);
       } else {
         rows = this.parseCsv(buffer, config);
       }
@@ -249,38 +261,6 @@ export class FileParserService {
       skippedRows,
       errors
     };
-  }
-
-  private parseExcel(buffer: Buffer): Record<string, unknown>[] {
-    const workbook = XLSX.read(buffer, { type: 'buffer', cellDates: true });
-    const sheetName = workbook.SheetNames[0];
-    const sheet = workbook.Sheets[sheetName];
-
-    // Try to find the header row (first row with multiple non-empty cells)
-    const range = XLSX.utils.decode_range(sheet['!ref'] || 'A1');
-    let headerRow = 0;
-
-    for (let r = range.s.r; r <= Math.min(range.e.r, 10); r++) {
-      let nonEmptyCells = 0;
-      for (let c = range.s.c; c <= range.e.c; c++) {
-        const cellAddress = XLSX.utils.encode_cell({ r, c });
-        const cell = sheet[cellAddress];
-        if (cell && cell.v != null && String(cell.v).trim() !== '') {
-          nonEmptyCells++;
-        }
-      }
-      if (nonEmptyCells >= 3) {
-        headerRow = r;
-        break;
-      }
-    }
-
-    const rows = XLSX.utils.sheet_to_json(sheet, {
-      range: headerRow,
-      defval: ''
-    });
-
-    return rows as Record<string, unknown>[];
   }
 
   private parseCsv(buffer: Buffer, config: ParserConfig): Record<string, unknown>[] {

@@ -31,7 +31,11 @@ export function ExpenseChart({ data }: ExpenseChartProps) {
     <div className="ff-card ff-card-pad">
       <h3 className="ff-title mb-3 text-base sm:mb-4 sm:text-lg">מגמת הוצאות והכנסות</h3>
       <div className="h-[220px] sm:h-64" dir="ltr">
-        <ResponsiveContainer width="100%" height="100%">
+        <ResponsiveContainer
+          width="100%"
+          height="100%"
+          initialDimension={{ width: 800, height: 220 }}
+        >
           <AreaChart data={data} margin={{ top: 8, right: 0, left: -16, bottom: 0 }}>
             <defs>
               <linearGradient id="colorIncome" x1="0" y1="0" x2="0" y2="1">

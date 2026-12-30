@@ -1,3 +1,4 @@
+import { checkAccess } from '@/lib/access';
 import { NextRequest, NextResponse } from 'next/server';
 import {
   ReceiptDomainNotReadyError,
@@ -9,6 +10,8 @@ import {
 } from '@/lib/receipts';
 
 export async function GET(request: NextRequest) {
+  const denied = await checkAccess('receipt');
+  if (denied) return denied;
   try {
     const searchParams = request.nextUrl.searchParams;
     const statuses = parseReceiptStatusesParam(searchParams.get('status'));
@@ -38,6 +41,8 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
+  const denied = await checkAccess('receipt');
+  if (denied) return denied;
   try {
     const body = await request.json();
     const input = parseCreateReceiptInput(body);

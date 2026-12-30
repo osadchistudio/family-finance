@@ -1,32 +1,53 @@
-name: Deploy to Production
-
+name: Family Finance release
 on:
   push:
-    branches:
-      - main
-
+    branches: [main, ops/secure-release]
+permissions:
+  contents: read
+concurrency: family-finance-release
 jobs:
-  deploy:
+  check:
+    if: github.repository == 'osadchistudio/family-finance' && github.actor == 'osadchistudio'
     runs-on: ubuntu-latest
-
+    timeout-minutes: 16
     steps:
-      - name: Deploy to server
-        uses: appleboy/ssh-action@v1.0.3
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          host: ${{ secrets.SERVER_HOST }}
-          username: ${{ secrets.SERVER_USER }}
-          key: ${{ secrets.SERVER_SSH_KEY }}
-          script: |
-            cd /root/family-finance
-            git pull
-            npm install
-            NODE_OPTIONS="--dns-result-order=ipv4first" npm run build
-            mkdir -p .next/standalone/.next/static
-            cp -r .next/static/* .next/standalone/.next/static/
-            cp -r public .next/standalone/public 2>/dev/null || true
-            cp .env .next/standalone/.env
-            pm2 stop family-finance 2>/dev/null || true
-            pm2 delete family-finance 2>/dev/null || true
-            cd .next/standalone
-            NODE_OPTIONS="--dns-result-order=ipv4first" pm2 start server.js --name "family-finance"
-            pm2 save
+          persist-credentials: false
+      - name: Build and verify without production credentials
+        env:
+          NEXT_TELEMETRY_DISABLED: '1'
+          CHECKPOINT_DISABLE: '1'
+          DATABASE_URL: postgresql://localhost:1/offline
+        run: |
+          set -euo pipefail
+          npm ci --ignore-scripts --no-fund --no-audit
+          ./node_modules/.bin/prisma generate
+          npm test
+          npm run lint
+          npm run build
+          mkdir -p bundle/app/.next
+          cp -a .next/standalone/. bundle/app/
+          cp -a .next/static bundle/app/.next/
+          cp -a public bundle/app/
+          cp -a ops bundle/
+          tar -C bundle -czf "$RUNNER_TEMP/finance.tgz" app ops
+      - name: Verify candidate and activate on main only
+        env:
+          SERVER: ${{ secrets.SERVER_HOST }}
+          LOGIN: ${{ secrets.SERVER_USER }}
+          DEPLOY_KEY: ${{ secrets.SERVER_SSH_KEY }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          tmp=$(mktemp -d)
+          trap 'rm -f "$tmp/identity" "$tmp/hosts"; rmdir "$tmp"' EXIT
+          printf '%s\n' "$DEPLOY_KEY" > "$tmp/identity"
+          unset DEPLOY_KEY
+          printf '%s\n' 'finance-server ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFe1U3aIYAp+zDRM9kX4amBj1FCx7qh9XSCmetrJn5vJ' > "$tmp/hosts"
+          activate=''
+          if [[ "$GITHUB_REF" == refs/heads/main ]]; then activate=--activate; fi
+          ssh -o BatchMode=yes -o IdentitiesOnly=yes -o ConnectTimeout=15 -o HostKeyAlias=finance-server \
+            -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$tmp/hosts" \
+            -i "$tmp/identity" "$LOGIN@$SERVER" "set -eu; umask 077; cd /var/lib/family-finance; mkdir -p releases; dir=release-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT; mkdir releases/\$dir; cd releases/\$dir; tar xzf - && bash ops/release.sh $activate" < "$RUNNER_TEMP/finance.tgz"

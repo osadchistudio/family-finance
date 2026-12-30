@@ -148,24 +148,27 @@ export default function CategoriesPage() {
     type: 'EXPENSE' as 'EXPENSE' | 'INCOME' | 'TRANSFER',
   });
 
-  useEffect(() => {
-    fetchCategories();
-  }, []);
-
-  const fetchCategories = async () => {
+  const fetchCategories = async (signal?: AbortSignal) => {
     try {
-      const response = await fetch('/api/categories');
+      const response = await fetch('/api/categories', { signal });
       if (response.ok) {
         const data = await response.json();
         setCategories(data);
       }
     } catch (error) {
+      if (signal?.aborted) return;
       console.error('Error fetching categories:', error);
       showToast('שגיאה בטעינת הקטגוריות', 'error');
     } finally {
-      setLoading(false);
+      if (!signal?.aborted) setLoading(false);
     }
   };
+
+  useEffect(() => {
+    const controller = new AbortController();
+    void Promise.resolve().then(() => fetchCategories(controller.signal));
+    return () => controller.abort();
+  }, []);
 
   const handleEdit = (category: Category) => {
     setEditingId(category.id);

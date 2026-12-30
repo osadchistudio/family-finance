@@ -44,9 +44,12 @@ export function CategorySelector({
   const searchInputRef = useRef<HTMLInputElement>(null);
   const [dropdownStyle, setDropdownStyle] = useState<React.CSSProperties>({});
 
-  useEffect(() => {
+  const defaultsKey = JSON.stringify([transactionId, defaultApplyToSimilar]);
+  const [lastDefaults, setLastDefaults] = useState(defaultsKey);
+  if (defaultsKey !== lastDefaults) {
+    setLastDefaults(defaultsKey);
     setApplyToSimilar(defaultApplyToSimilar);
-  }, [defaultApplyToSimilar, transactionId]);
+  }
 
   // Update dropdown position when opened
   useEffect(() => {

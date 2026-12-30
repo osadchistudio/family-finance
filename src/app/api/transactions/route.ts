@@ -1,3 +1,4 @@
+import { checkAccess } from '@/lib/access';
 import { NextRequest, NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
 import { prisma } from '@/lib/prisma';
@@ -53,6 +54,8 @@ async function getOrCreateManualAccountId() {
 }
 
 export async function GET(request: NextRequest) {
+  const denied = await checkAccess();
+  if (denied) return denied;
   try {
     const searchParams = request.nextUrl.searchParams;
     const categoryId = searchParams.get('categoryId');
@@ -105,6 +108,8 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
+  const denied = await checkAccess();
+  if (denied) return denied;
   try {
     const body = await request.json() as CreateManualTransactionPayload;
     const description = typeof body.description === 'string' ? body.description.trim() : '';

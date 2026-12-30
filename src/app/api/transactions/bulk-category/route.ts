@@ -1,8 +1,11 @@
+import { checkAccess } from '@/lib/access';
 import { NextRequest, NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
 import { prisma } from '@/lib/prisma';
 
 export async function PATCH(request: NextRequest) {
+  const denied = await checkAccess();
+  if (denied) return denied;
   try {
     const body = await request.json();
     const rawIds: unknown[] = Array.isArray(body?.transactionIds) ? body.transactionIds : [];

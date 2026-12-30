@@ -1,6 +1,6 @@
 # Family Finance - Project Knowledge
 
-Last updated: 2026-06-07
+Last updated: 2026-12-30
 
 ## Scope (Canonical)
 This document is **only** for the `family-finance` web application
@@ -14,23 +14,21 @@ Out of scope:
 - OCR Tool / Dictation / Figma plugins / any other project
 
 ## Stack
-- Next.js 16.1.6 (App Router, standalone output)
+- Next.js 16.5.3 (App Router, standalone output)
 - React 19
 - Tailwind CSS v4 via `@tailwindcss/postcss`
-- Prisma 7 + PostgreSQL (Supabase)
-- PM2 process name: `family-finance`
-- Active AI categorization provider: OpenAI only
+- Prisma 7.10.1 + PostgreSQL 17
+- Application container `ff-web` behind the host reverse proxy
+- PostgreSQL container `family-finance-db` connected by a local socket
+- Active AI categorization provider is OpenAI
 
-## Production deployment (DigitalOcean)
-- Server path: `/root/family-finance`
-- Domain: `https://osadchi-systems.com`
-- Required build flag:
-  - `NODE_OPTIONS="--dns-result-order=ipv4first" npm run build`
-- Standalone deployment must copy static/public/env:
-  - `mkdir -p .next/standalone/.next/static`
-  - `cp -r .next/static/* .next/standalone/.next/static/`
-  - `cp -r public .next/standalone/public`
-  - `cp .env .next/standalone/.env`
+## Production delivery
+
+Use the guarded release workflow. The preparation branch tests the candidate
+privately. Only main activates it. Do not run the historical PM2 deploy procedure.
+A candidate uses the existing source until an operator has verified a full
+migration and backup restore. The app receives no provider management token.
+Keep local runtime files, reports, secrets, database dumps and receipts out of Git.
 
 ## Critical config files
 - `/postcss.config.mjs` - required for Tailwind build
@@ -51,16 +49,115 @@ Out of scope:
 - `RECEIPT_IMAGE_CLEANUP_SECRET` (optional, required if cleanup should be triggered via protected HTTP route)
 - `RECEIPT_IMAGE_RETENTION_DAYS` (optional, defaults to `45` for receipt-image cleanup)
 - `AUTH_USERNAME`
-- `AUTH_PASSWORD_SHA256`
+- `AUTH_PASSWORD_SCRYPT` (generated on the host from the existing password verifier)
 - `AUTH_COOKIE_TOKEN`
+- `ENCRYPTION_SECRET` (at least 32 characters; required for API keys stored in the database)
 - `LOCAL_AUTH_BYPASS` (local development only; ignored in production)
 - `SUPABASE_URL` (optional if `SUPABASE_PROJECT_REF` is set; required for receipt-image storage when project ref is not available)
 - `SUPABASE_SERVICE_ROLE_KEY` (optional for the main app, required when receipt-image storage backend is `supabase`)
 - `SUPABASE_RECEIPTS_BUCKET` (optional for the main app, required when receipt-image storage backend is `supabase`)
-- `SUPABASE_PROJECT_REF` (optional, for auto-recovery)
-- `SUPABASE_MANAGEMENT_TOKEN` (optional, for auto-recovery)
+- Provider management credentials must stay outside the application runtime.
 
 ## Recent changes
+
+### 2026-12-30 — Recovered baseline and secure deployment
+The earlier work was local. This change incorporates the recovery, upgraded
+dependencies, typed spreadsheet parsing, signed expiring sessions, verification
+at each protected route, cross-origin checks, reset reauthentication, stricter
+receipt paths and webhook handling. An unavailable source displays a connection
+notice instead of zero balances. Updated React state synchronization for lint.
+The old source is not deleted. Database setup is separate from application
+release. A new session signature requires signing in again. If a saved service
+key used the previous encryption default, replace that key through Settings.
+Use an explicit independent storage directory for receipts.
+Files changed in this release are listed below.
+
+- `.env.example`
+- `.github/workflows/deploy.yml`
+- `.gitignore`
+- `AGENTS.md`
+- `deploy.sh`
+- `docs/PROJECT_KNOWLEDGE.md`
+- `next.config.ts`
+- `ops/backup.sh`
+- `ops/config.mjs`
+- `ops/database.sh`
+- `ops/empty-schema.sql`
+- `ops/launch.mjs`
+- `ops/migrate.mjs`
+- `ops/release.sh`
+- `package-lock.json`
+- `package.json`
+- `src/app/api/analytics/route.ts`
+- `src/app/api/auth/login/route.ts`
+- `src/app/api/auth/logout/route.ts`
+- `src/app/api/budgets/variable/route.ts`
+- `src/app/api/categories/[id]/route.ts`
+- `src/app/api/categories/route.ts`
+- `src/app/api/dashboard/smart-nudges-snooze/route.ts`
+- `src/app/api/receipts/[id]/complete-review/route.ts`
+- `src/app/api/receipts/[id]/image/route.ts`
+- `src/app/api/receipts/[id]/items/[itemId]/route.ts`
+- `src/app/api/receipts/[id]/items/route.ts`
+- `src/app/api/receipts/[id]/process/route.ts`
+- `src/app/api/receipts/[id]/route.ts`
+- `src/app/api/receipts/image-cleanup/run/route.ts`
+- `src/app/api/receipts/route.ts`
+- `src/app/api/reset/route.ts`
+- `src/app/api/settings/api-key/route.ts`
+- `src/app/api/settings/period-mode/route.ts`
+- `src/app/api/settings/telegram-reminders/route.ts`
+- `src/app/api/settings/telegram-reminders/test/route.ts`
+- `src/app/api/system/health/route.ts`
+- `src/app/api/system/supabase-recovery/route.ts`
+- `src/app/api/telegram/setup/route.ts`
+- `src/app/api/telegram/webhook/route.ts`
+- `src/app/api/transactions/[id]/auto-categorize/route.ts`
+- `src/app/api/transactions/[id]/category/route.ts`
+- `src/app/api/transactions/[id]/description/route.ts`
+- `src/app/api/transactions/[id]/notes/route.ts`
+- `src/app/api/transactions/[id]/recurring/route.ts`
+- `src/app/api/transactions/[id]/route.ts`
+- `src/app/api/transactions/auto-categorize/route.ts`
+- `src/app/api/transactions/bulk-category/route.ts`
+- `src/app/api/transactions/bulk-delete/route.ts`
+- `src/app/api/transactions/bulk-recurring/route.ts`
+- `src/app/api/transactions/recurring-suggestions-snooze/route.ts`
+- `src/app/api/transactions/route.ts`
+- `src/app/api/upload/[id]/route.ts`
+- `src/app/api/upload/route.ts`
+- `src/app/categories/page.tsx`
+- `src/app/error.tsx`
+- `src/app/monthly-summary/page.tsx`
+- `src/app/page.tsx`
+- `src/app/recurring/page.tsx`
+- `src/app/tips/page.tsx`
+- `src/app/transactions/page.tsx`
+- `src/app/upload/page.tsx`
+- `src/components/Sidebar.tsx`
+- `src/components/dashboard/ExpenseChart.tsx`
+- `src/components/dashboard/SmartNudgesCard.tsx`
+- `src/components/monthly-summary/CategoryExpenseTrendChart.tsx`
+- `src/components/monthly-summary/VariableBudgetPlanner.tsx`
+- `src/components/transactions/CategorySelector.tsx`
+- `src/components/transactions/TransactionList.tsx`
+- `src/components/ui/ConfirmModal.tsx`
+- `src/components/upload/FileUploadZone.tsx`
+- `src/lib/access.ts`
+- `src/lib/auth.ts`
+- `src/lib/encryption.ts`
+- `src/lib/loginRateLimit.ts`
+- `src/lib/receipt-image-storage.ts`
+- `src/lib/receipts.ts`
+- `src/lib/supabase-recovery.ts`
+- `src/middleware.ts`
+- `src/proxy.ts`
+- `src/services/parsers/FileParserService.ts`
+- `src/services/parsers/pdfText.ts`
+- `src/services/parsers/spreadsheetRows.ts`
+- `src/services/telegram/TelegramBotService.ts`
+- `tests/auth.test.ts`
+- `tests/spreadsheetRows.test.ts`
 
 ### 2026-06-07 - Added local-only auth bypass
 Why:
@@ -217,7 +314,7 @@ Deploy/runtime impact:
 - In by-category context, row-level control is prioritized to avoid accidental mass updates
 
 ### Upload and parsing
-- CSV/XLS/XLSX/PDF parsing pipeline
+- CSV/XLSX/PDF parsing pipeline (`.xls` must be converted to `.xlsx` or CSV)
 - PDF parsing supports Bank Hapoalim account statements and Isracard billing PDFs
 - Isracard PDF parsing now uses `pdf-parse` extraction instead of `unpdf` because `unpdf` collapsed Hebrew merchant-name spaces in this PDF type
 - Re-uploading the same Isracard PDF after the parser fix can repair previously imported compacted descriptions by upgrading matching existing rows in-place

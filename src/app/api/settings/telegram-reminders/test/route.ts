@@ -1,8 +1,11 @@
+import { checkAccess } from '@/lib/access';
 import { NextResponse } from 'next/server';
 import { runTelegramReminder } from '@/lib/telegram-reminders';
 import { normalizeTelegramReminderSettings } from '@/lib/telegram-reminder-config';
 
 export async function POST(request: Request) {
+  const denied = await checkAccess();
+  if (denied) return denied;
   try {
     const body = await request.json().catch(() => ({}));
     const result = await runTelegramReminder({

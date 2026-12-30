@@ -1,3 +1,4 @@
+import { checkAccess } from '@/lib/access';
 import { NextRequest, NextResponse } from 'next/server';
 import {
   ReceiptInputError,
@@ -22,6 +23,8 @@ export async function POST(
   request: NextRequest,
   context: RouteContext
 ) {
+  const denied = await checkAccess('receipt');
+  if (denied) return denied;
   try {
     const { id } = await context.params;
     const exists = await receiptExists(id);
@@ -77,6 +80,8 @@ export async function GET(
   request: NextRequest,
   context: RouteContext
 ) {
+  const denied = await checkAccess('receipt');
+  if (denied) return denied;
   try {
     const { id } = await context.params;
     const variant = request.nextUrl.searchParams.get('variant') === 'thumbnail'

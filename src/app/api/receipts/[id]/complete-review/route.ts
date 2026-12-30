@@ -1,3 +1,4 @@
+import { checkAccess } from '@/lib/access';
 import { NextResponse } from 'next/server';
 import {
   completeReceiptReview,
@@ -14,6 +15,8 @@ export async function POST(
   _request: Request,
   context: RouteContext
 ) {
+  const denied = await checkAccess('receipt');
+  if (denied) return denied;
   try {
     const { id } = await context.params;
     const receipt = await completeReceiptReview(id);

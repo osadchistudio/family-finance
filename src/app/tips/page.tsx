@@ -1,3 +1,4 @@
+import { requirePageSession } from '@/lib/access';
 import { prisma } from '@/lib/prisma';
 import dayjs from 'dayjs';
 import { Decimal } from 'decimal.js';
@@ -115,6 +116,7 @@ async function generateTips(periodMode: PeriodMode): Promise<Tip[]> {
 }
 
 export default async function TipsPage() {
+  await requirePageSession();
   const periodMode = await getPeriodModeSetting();
   const tips = await generateTips(periodMode);
 

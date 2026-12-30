@@ -1,3 +1,4 @@
+import { requirePageSession } from '@/lib/access';
 import { FileUploadZone } from '@/components/upload/FileUploadZone';
 import { RecentUploadsList, type RecentUploadItem } from '@/components/upload/RecentUploadsList';
 import { prisma } from '@/lib/prisma';
@@ -35,6 +36,7 @@ async function getRecentUploads() {
 }
 
 export default async function UploadPage() {
+  await requirePageSession();
   const recentUploads = await getRecentUploads();
   const serializedRecentUploads: RecentUploadItem[] = recentUploads.map((upload) => ({
     id: upload.id,

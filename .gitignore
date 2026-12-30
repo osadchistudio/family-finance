@@ -6,3 +6,10 @@ next-env.d.ts
 node_modules/
 
 *.log
+*.tsbuildinfo
+
+runtime-data/
+*.dump
+*.pgpass
+.env.*
+!.env.example

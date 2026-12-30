@@ -1,3 +1,4 @@
+import { checkAccess } from '@/lib/access';
 import { Institution } from '@prisma/client';
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
@@ -50,6 +51,8 @@ function getMonthBounds(month: string): { gte: Date; lt: Date } | null {
  * Current mode: consolidatedCardCharges
  */
 export async function POST(request: NextRequest) {
+  const denied = await checkAccess();
+  if (denied) return denied;
   try {
     const body = await request.json();
     const mode = body?.mode;

@@ -7,9 +7,12 @@ import { getTelegramBotService } from '@/services/telegram/TelegramBotService';
  */
 export async function POST(request: NextRequest): Promise<NextResponse> {
   try {
-    // Verify webhook secret if configured
+
     const secretToken = process.env.TELEGRAM_WEBHOOK_SECRET;
-    if (secretToken) {
+    if (!secretToken || !process.env.TELEGRAM_ALLOWED_CHAT_IDS?.trim()) {
+      return NextResponse.json({ error: 'Unavailable' }, { status: 503 });
+    }
+    {
       const headerToken = request.headers.get('x-telegram-bot-api-secret-token');
       if (headerToken !== secretToken) {
         console.warn('Telegram webhook: Invalid secret token');
@@ -38,23 +41,4 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     // Return 200 even on error to prevent Telegram retry loops
     return NextResponse.json({ ok: true });
   }
-}
-
-/**
- * GET endpoint for webhook setup verification
- */
-export async function GET(): Promise<NextResponse> {
-  const hasToken = !!process.env.TELEGRAM_BOT_TOKEN;
-  const hasSecret = !!process.env.TELEGRAM_WEBHOOK_SECRET;
-  const hasAllowedChats = Boolean(process.env.TELEGRAM_ALLOWED_CHAT_IDS?.trim());
-
-  return NextResponse.json({
-    status: 'ok',
-    configured: hasToken,
-    secretConfigured: hasSecret,
-    authorizedChatsConfigured: hasAllowedChats,
-    message: hasToken
-      ? 'Telegram webhook is ready'
-      : 'TELEGRAM_BOT_TOKEN is not set',
-  });
 }

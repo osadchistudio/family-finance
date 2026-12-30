@@ -1,3 +1,4 @@
+import { checkAccess } from '@/lib/access';
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 
@@ -6,6 +7,8 @@ interface RouteParams {
 }
 
 export async function PATCH(request: NextRequest, { params }: RouteParams) {
+  const denied = await checkAccess();
+  if (denied) return denied;
   try {
     const { id } = await params;
     const body = await request.json();
@@ -45,6 +48,8 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
 }
 
 export async function DELETE(request: NextRequest, { params }: RouteParams) {
+  const denied = await checkAccess();
+  if (denied) return denied;
   try {
     const { id } = await params;
 

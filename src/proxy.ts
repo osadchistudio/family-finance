@@ -12,7 +12,7 @@ const PUBLIC_API_ROUTES = ['/api/auth/login', '/api/telegram/webhook', '/api/tel
 
 function isPublicPath(pathname: string): boolean {
   if (PUBLIC_ROUTES.includes(pathname)) return true;
-  if (PUBLIC_API_ROUTES.some((path) => pathname.startsWith(path))) return true;
+  if (PUBLIC_API_ROUTES.includes(pathname)) return true;
   if (pathname.startsWith('/_next')) return true;
   if (pathname === '/favicon.ico') return true;
   if (pathname.startsWith('/sitemap.xml')) return true;
@@ -22,7 +22,7 @@ function isPublicPath(pathname: string): boolean {
 }
 
 function isMobileReceiptsApiPath(pathname: string): boolean {
-  return pathname.startsWith('/api/receipts')
+  return (pathname === '/api/receipts' || pathname.startsWith('/api/receipts/'))
     && pathname !== '/api/receipts/image-cleanup/run';
 }
 
@@ -40,7 +40,7 @@ function getMobileApiRequestToken(request: NextRequest): string | undefined {
   return undefined;
 }
 
-export function middleware(request: NextRequest) {
+export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
   if (isPublicPath(pathname)) {

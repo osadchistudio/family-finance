@@ -1,3 +1,4 @@
+import { checkAccess } from '@/lib/access';
 import { NextRequest, NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
 import { CategoryType } from '@prisma/client';
@@ -40,6 +41,8 @@ function normalizeIncomingItems(rawItems: unknown): Record<string, number> {
 }
 
 export async function GET(request: NextRequest) {
+  const denied = await checkAccess();
+  if (denied) return denied;
   try {
     const periodMode = await getPeriodModeSetting();
     const queryPeriodKey = request.nextUrl.searchParams.get('periodKey');
@@ -57,6 +60,8 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
+  const denied = await checkAccess();
+  if (denied) return denied;
   try {
     const periodMode = await getPeriodModeSetting();
     const body = await request.json() as SaveVariableBudgetPayload;

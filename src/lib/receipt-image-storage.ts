@@ -4,7 +4,14 @@ import { createClient, SupabaseClient } from '@supabase/supabase-js';
 import sharp from 'sharp';
 
 const RECEIPT_IMAGE_UPLOAD_MAX_BYTES = 12 * 1024 * 1024;
-const RECEIPT_STORAGE_ROOT = path.join(process.cwd(), 'runtime-data');
+const RECEIPT_STORAGE_ROOT = path.resolve(process.env.RECEIPT_STORAGE_ROOT || 'runtime-data');
+function localPath(key: string) {
+  const target = path.resolve(RECEIPT_STORAGE_ROOT, key);
+  if (!target.startsWith(path.join(RECEIPT_STORAGE_ROOT, 'receipts') + path.sep)) {
+    throw new ReceiptImageUploadError('Invalid receipt path');
+  }
+  return target;
+}
 const DEFAULT_STORAGE_BACKEND = 'local';
 const RECEIPT_IMAGE_MAX_DIMENSION = 2200;
 const RECEIPT_IMAGE_JPEG_QUALITY = 82;
@@ -197,7 +204,7 @@ export function getReceiptImageAbsolutePath(storageKey: string) {
     throw new ReceiptImageUploadError('Supabase-backed storage keys do not map to local filesystem paths');
   }
 
-  return path.join(RECEIPT_STORAGE_ROOT, parsed.path);
+  return localPath(parsed.path);
 }
 
 async function safeLocalFileSize(absolutePath: string) {
@@ -288,7 +295,7 @@ async function buildReceiptImageVariants(receiptId: string, file: File, buffer: 
 }
 
 async function saveLocalReceiptImageVariant(variant: ReceiptImageVariant) {
-  const absolutePath = path.join(RECEIPT_STORAGE_ROOT, variant.storagePath);
+  const absolutePath = localPath(variant.storagePath);
   await mkdir(path.dirname(absolutePath), { recursive: true });
   await writeFile(absolutePath, variant.buffer);
 }
@@ -339,7 +346,7 @@ export async function deleteReceiptImageStorageKey(
     };
   }
 
-  const absolutePath = path.join(RECEIPT_STORAGE_ROOT, parsed.path);
+  const absolutePath = localPath(parsed.path);
   const sizeBytes = await safeLocalFileSize(absolutePath);
   const existed = sizeBytes > 0;
 
@@ -378,7 +385,7 @@ export async function loadReceiptImageStorageKey(storageKey: string) {
     };
   }
 
-  const absolutePath = path.join(RECEIPT_STORAGE_ROOT, parsed.path);
+  const absolutePath = localPath(parsed.path);
 
   return {
     buffer: await readFile(absolutePath),
@@ -397,7 +404,7 @@ export async function removeEmptyLocalReceiptDirs(storageKeys: string[], dryRun:
       continue;
     }
 
-    const absolutePath = path.join(RECEIPT_STORAGE_ROOT, parsed.path);
+    const absolutePath = localPath(parsed.path);
     const dirPath = path.dirname(absolutePath);
     const relativeDir = path.relative(root, dirPath);
 

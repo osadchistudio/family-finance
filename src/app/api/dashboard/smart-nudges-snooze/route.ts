@@ -1,3 +1,4 @@
+import { checkAccess } from '@/lib/access';
 import { NextRequest, NextResponse } from 'next/server';
 import {
   parseSmartNudgeKey,
@@ -9,6 +10,8 @@ import {
 } from '@/lib/smart-nudge-snooze';
 
 export async function GET() {
+  const denied = await checkAccess();
+  if (denied) return denied;
   try {
     const [
       { setting: snoozeSetting, normalized: snoozed },
@@ -39,6 +42,8 @@ export async function GET() {
 }
 
 export async function PATCH(request: NextRequest) {
+  const denied = await checkAccess();
+  if (denied) return denied;
   try {
     const body = await request.json();
     const nudgeKeyRaw = (body as { nudgeKey?: unknown }).nudgeKey;

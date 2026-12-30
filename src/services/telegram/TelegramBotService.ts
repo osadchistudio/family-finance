@@ -183,13 +183,13 @@ export class TelegramBotService {
     const filename = document.file_name || 'unknown';
 
     // Validate file type
-    const validExtensions = ['.csv', '.xlsx', '.xls', '.pdf'];
+    const validExtensions = ['.csv', '.xlsx', '.pdf'];
     const ext = filename.toLowerCase().slice(filename.lastIndexOf('.'));
 
     if (!validExtensions.includes(ext)) {
       await ctx.reply(
         `❌ סוג קובץ לא נתמך: ${ext}\n\n` +
-        '📎 סוגי קבצים נתמכים: CSV, Excel (xlsx, xls), PDF'
+        '📎 סוגי קבצים נתמכים: CSV, Excel (xlsx), PDF'
       );
       return;
     }

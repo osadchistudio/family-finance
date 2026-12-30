@@ -1,3 +1,4 @@
+import { checkAccess } from '@/lib/access';
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { fileParserService } from '@/services/parsers/FileParserService';
@@ -8,8 +9,11 @@ import { isLikelySameMerchant } from '@/lib/merchantSimilarity';
 import { resolveOrCreateImportAccount } from '@/lib/import-accounts';
 
 const AMOUNT_EPSILON = 0.01;
+const MAX_UPLOAD_BYTES = 20 * 1024 * 1024;
 
 export async function POST(request: NextRequest) {
+  const denied = await checkAccess();
+  if (denied) return denied;
   try {
     const formData = await request.formData();
     const file = formData.get('file') as File | null;
@@ -18,6 +22,13 @@ export async function POST(request: NextRequest) {
 
     if (!file) {
       return NextResponse.json({ error: 'No file provided' }, { status: 400 });
+    }
+
+    if (file.size > MAX_UPLOAD_BYTES) {
+      return NextResponse.json(
+        { error: 'File is too large. Maximum size is 20MB.' },
+        { status: 413 }
+      );
     }
 
     // Read file content

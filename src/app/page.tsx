@@ -1,3 +1,5 @@
+import Link from 'next/link';
+import { requirePageSession } from '@/lib/access';
 import { prisma } from '@/lib/prisma';
 import { SummaryCard } from '@/components/dashboard/SummaryCard';
 import { ExpenseChart } from '@/components/dashboard/ExpenseChart';
@@ -619,6 +621,19 @@ async function getCurrentVariableBudgetStatus(periodMode: PeriodMode): Promise<V
 }
 
 export default async function HomePage() {
+  await requirePageSession();
+  // Never present a disconnected database as zero balances.
+  try {
+    await prisma.transaction.findFirst({ select: { id: true } });
+  } catch {
+    return (
+      <section role="status" className="ff-card mx-auto mt-12 max-w-lg space-y-4 p-6">
+        <h1 className="ff-title text-xl">הנתונים לא זמינים כרגע</h1>
+        <p>לא הצלחנו להתחבר למסד הנתונים. אפשר לנסות שוב בעוד כמה רגעים.</p>
+        <Link className="ff-button-primary" href="/">ניסיון נוסף</Link>
+      </section>
+    );
+  }
   const periodMode = await getPeriodModeSetting();
   const currentPeriod = buildPeriods(periodMode, dayjs(), 1)[0];
   const fallbackPeriodKey = currentPeriod?.key || dayjs().format('YYYY-MM');

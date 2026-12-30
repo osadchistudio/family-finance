@@ -1,3 +1,4 @@
+import { requirePageSession } from '@/lib/access';
 import { prisma } from '@/lib/prisma';
 import { TransactionList } from '@/components/transactions/TransactionList';
 import { getPeriodModeSetting } from '@/lib/system-settings';
@@ -80,6 +81,7 @@ async function getAccounts() {
 }
 
 export default async function TransactionsPage({ searchParams }: TransactionsPageProps) {
+  await requirePageSession();
   const resolvedSearchParams = searchParams ? await searchParams : undefined;
   const rawCategoryId = resolvedSearchParams?.categoryId;
   const initialCategoryId = Array.isArray(rawCategoryId) ? rawCategoryId[0] : rawCategoryId;

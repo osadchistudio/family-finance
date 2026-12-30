@@ -7,6 +7,7 @@ interface ConfirmModalProps {
   isOpen: boolean;
   title: string;
   message: string;
+  children?: React.ReactNode;
   confirmText?: string;
   cancelText?: string;
   variant?: 'danger' | 'warning' | 'info';
@@ -18,6 +19,7 @@ export function ConfirmModal({
   isOpen,
   title,
   message,
+  children,
   confirmText = 'אישור',
   cancelText = 'ביטול',
   variant = 'danger',
@@ -96,6 +98,7 @@ export function ConfirmModal({
         {/* Body */}
         <div className="p-4">
           <p className="whitespace-pre-line text-[var(--text-2)]">{message}</p>
+          {children}
         </div>
 
         {/* Footer */}

@@ -556,12 +556,8 @@ export function parseCreateReceiptInput(body: unknown): CreateReceiptInput {
     input.storeName = normalizeNullableText(body.storeName, 'storeName');
   }
 
-  if (hasOwnField(body, 'imageStorageKey')) {
-    input.imageStorageKey = normalizeNullableText(body.imageStorageKey, 'imageStorageKey');
-  }
-
-  if (hasOwnField(body, 'thumbnailStorageKey')) {
-    input.thumbnailStorageKey = normalizeNullableText(body.thumbnailStorageKey, 'thumbnailStorageKey');
+  if (body.imageStorageKey != null || body.thumbnailStorageKey != null) {
+    throw new ReceiptInputError('Use the image upload endpoint');
   }
 
   if (hasOwnField(body, 'rawOcrText')) {
@@ -614,12 +610,8 @@ export function parseUpdateReceiptInput(body: unknown): UpdateReceiptInput {
     input.storeName = normalizeNullableText(body.storeName, 'storeName');
   }
 
-  if (hasOwnField(body, 'imageStorageKey')) {
-    input.imageStorageKey = normalizeNullableText(body.imageStorageKey, 'imageStorageKey');
-  }
-
-  if (hasOwnField(body, 'thumbnailStorageKey')) {
-    input.thumbnailStorageKey = normalizeNullableText(body.thumbnailStorageKey, 'thumbnailStorageKey');
+  if (body.imageStorageKey != null || body.thumbnailStorageKey != null) {
+    throw new ReceiptInputError('Use the image upload endpoint');
   }
 
   if (hasOwnField(body, 'rawOcrText')) {

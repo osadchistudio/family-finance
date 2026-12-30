@@ -1,3 +1,4 @@
+import { checkAccess } from '@/lib/access';
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { encrypt, decrypt, maskApiKey } from '@/lib/encryption';
@@ -6,6 +7,8 @@ const API_KEY_SETTING = 'openai_api_key';
 
 // GET - Check if API key exists and return masked version
 export async function GET() {
+  const denied = await checkAccess();
+  if (denied) return denied;
   try {
     const setting = await prisma.setting.findUnique({
       where: { key: API_KEY_SETTING },
@@ -31,6 +34,8 @@ export async function GET() {
 
 // POST - Save new API key
 export async function POST(request: NextRequest) {
+  const denied = await checkAccess();
+  if (denied) return denied;
   try {
     const { apiKey } = await request.json();
 
@@ -68,6 +73,8 @@ export async function POST(request: NextRequest) {
 
 // DELETE - Remove API key
 export async function DELETE() {
+  const denied = await checkAccess();
+  if (denied) return denied;
   try {
     await prisma.setting.delete({
       where: { key: API_KEY_SETTING },

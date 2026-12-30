@@ -581,16 +581,19 @@ export function TransactionList({
     };
   }, []);
 
-  useEffect(() => {
-    if (viewMode === 'grouped') {
+  const chooseViewMode = (next: ViewMode) => {
+    setViewMode(next);
+    if (next === 'grouped') {
       setSelectedTransactionIds(new Set());
       setBulkCategoryId('');
       setIsBulkCategoryMenuOpen(false);
       setBulkCategorySearchTerm('');
     }
-  }, [viewMode]);
+  };
 
-  useEffect(() => {
+  const [lastRows, setLastRows] = useState(transactions);
+  if (transactions !== lastRows) {
+    setLastRows(transactions);
     setSelectedTransactionIds((prev) => {
       if (prev.size === 0) return prev;
       const existingIds = new Set(transactions.map((tx) => tx.id));
@@ -600,7 +603,7 @@ export function TransactionList({
       }
       return next.size === prev.size ? prev : next;
     });
-  }, [transactions]);
+  }
 
   const toggleCategoryExpanded = (categoryKey: string) => {
     setExpandedCategories(prev => {
@@ -729,9 +732,12 @@ export function TransactionList({
     [transactions, periodMode, snoozedSuggestionExpirations]
   );
 
-  useEffect(() => {
+  const filterKey = JSON.stringify([viewMode, searchTerm, selectedCategory, selectedAccount, selectedAmountType, selectedMonth]);
+  const [lastFilter, setLastFilter] = useState(filterKey);
+  if (lastFilter !== filterKey) {
+    setLastFilter(filterKey);
     setListRenderLimit(LIST_INITIAL_RENDER_LIMIT);
-  }, [viewMode, searchTerm, selectedCategory, selectedAccount, selectedAmountType, selectedMonth]);
+  }
 
   useEffect(() => {
     if (!selectAllCheckboxRef.current) return;
@@ -767,25 +773,13 @@ export function TransactionList({
     });
   }, [isBulkCategoryMenuOpen]);
 
-  useEffect(() => {
-    if (selectedCount > 0) return;
+  if (selectedCount === 0 && (isBulkCategoryMenuOpen || bulkCategorySearchTerm)) {
     setIsBulkCategoryMenuOpen(false);
     setBulkCategorySearchTerm('');
-  }, [selectedCount]);
-
-  useEffect(() => {
-    if (!manualCategoryId) return;
-    const stillAvailable = manualCategoryOptions.some((category) => category.id === manualCategoryId);
-    if (!stillAvailable) {
-      setManualCategoryId('');
-    }
-  }, [manualCategoryId, manualCategoryOptions]);
-
-  useEffect(() => {
-    if (manualType === 'income' && manualIsRecurring) {
-      setManualIsRecurring(false);
-    }
-  }, [manualType, manualIsRecurring]);
+  }
+  if (manualCategoryId && !manualCategoryOptions.some(category => category.id === manualCategoryId)) {
+    setManualCategoryId('');
+  }
 
   useEffect(() => {
     if (!isMobileFiltersOpen) return;
@@ -803,10 +797,6 @@ export function TransactionList({
         setIsMobileFiltersOpen(false);
       }
     };
-
-    if (mediaQuery.matches) {
-      setIsMobileFiltersOpen(false);
-    }
 
     mediaQuery.addEventListener('change', handleMediaChange);
     return () => {
@@ -1878,7 +1868,7 @@ export function TransactionList({
         {/* View mode toggle */}
         <div className="w-full sm:w-auto grid grid-cols-3 rounded-lg border border-gray-300 overflow-hidden">
           <button
-            onClick={() => setViewMode('list')}
+            onClick={() => chooseViewMode('list')}
             className={`px-3 py-2 flex items-center justify-center gap-1 text-sm ${
               viewMode === 'list' ? 'bg-blue-50 text-blue-600' : 'text-gray-600 hover:bg-gray-50'
             }`}
@@ -1887,7 +1877,7 @@ export function TransactionList({
             רשימה
           </button>
           <button
-            onClick={() => setViewMode('grouped')}
+            onClick={() => chooseViewMode('grouped')}
             className={`px-3 py-2 flex items-center justify-center gap-1 text-sm border-r ${
               viewMode === 'grouped' ? 'bg-blue-50 text-blue-600' : 'text-gray-600 hover:bg-gray-50'
             }`}
@@ -1896,7 +1886,7 @@ export function TransactionList({
             מאוחד
           </button>
           <button
-            onClick={() => setViewMode('byCategory')}
+            onClick={() => chooseViewMode('byCategory')}
             className={`px-3 py-2 flex items-center justify-center gap-1 text-sm border-r ${
               viewMode === 'byCategory' ? 'bg-blue-50 text-blue-600' : 'text-gray-600 hover:bg-gray-50'
             }`}
@@ -2966,7 +2956,7 @@ export function TransactionList({
               </button>
               <button
                 type="button"
-                onClick={() => setManualType('income')}
+                onClick={() => { setManualType('income'); setManualIsRecurring(false); }}
                 className={`px-3 py-2 rounded-lg border text-sm font-medium ${
                   manualType === 'income'
                     ? 'bg-green-50 text-green-700 border-green-200'

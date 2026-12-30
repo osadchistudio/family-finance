@@ -1,3 +1,4 @@
+import { checkAccess } from '@/lib/access';
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import dayjs from 'dayjs';
@@ -23,6 +24,8 @@ function parseMonthsParam(value: string | null) {
 }
 
 export async function GET(request: NextRequest) {
+  const denied = await checkAccess();
+  if (denied) return denied;
   try {
     const searchParams = request.nextUrl.searchParams;
     const months = parseMonthsParam(searchParams.get('months'));

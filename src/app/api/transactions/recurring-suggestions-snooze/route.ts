@@ -1,3 +1,4 @@
+import { checkAccess } from '@/lib/access';
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import {
@@ -34,6 +35,8 @@ async function persistSnoozedMap(map: SnoozedSuggestionMap) {
 }
 
 export async function GET() {
+  const denied = await checkAccess();
+  if (denied) return denied;
   try {
     const { setting, normalized } = await readSnoozedMap();
 
@@ -56,6 +59,8 @@ export async function GET() {
 }
 
 export async function PATCH(request: NextRequest) {
+  const denied = await checkAccess();
+  if (denied) return denied;
   try {
     const body = await request.json();
     const suggestionKeyRaw = (body as { suggestionKey?: unknown }).suggestionKey;

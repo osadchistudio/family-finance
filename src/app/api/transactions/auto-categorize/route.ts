@@ -1,3 +1,4 @@
+import { checkAccess } from '@/lib/access';
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import {
@@ -14,6 +15,8 @@ import { keywordCategorizer } from '@/services/categorization/KeywordCategorizer
  * Auto-categorize uncategorized transactions using AI
  */
 export async function POST() {
+  const denied = await checkAccess();
+  if (denied) return denied;
   try {
     const chunkArray = <T,>(items: T[], size: number): T[][] => {
       const chunks: T[][] = [];

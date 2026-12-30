@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import Link from 'next/link';
 import {
   AlertTriangle,
@@ -82,13 +82,15 @@ export function SmartNudgesCard({ status }: { status: SmartNudgesStatus }) {
   const [pendingActionKey, setPendingActionKey] = useState<string | null>(null);
   const [pendingActionType, setPendingActionType] = useState<'snooze' | 'dismiss' | null>(null);
 
-  useEffect(() => {
+  const [lastNudges, setLastNudges] = useState(status.nudges);
+  if (lastNudges !== status.nudges) {
+    setLastNudges(status.nudges);
     setVisibleNudges(
       [...status.nudges].sort(
         (left, right) => priorityRank(left.priority) - priorityRank(right.priority)
       )
     );
-  }, [status.nudges]);
+  }
 
   async function handleStateChange(nudge: SmartNudge, action: 'snooze' | 'dismiss') {
     if (!nudge.snoozeKey || pendingActionKey) {

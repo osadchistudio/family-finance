@@ -1,3 +1,4 @@
+import { checkAccess } from '@/lib/access';
 import { NextRequest, NextResponse } from 'next/server';
 import {
   ReceiptDomainNotReadyError,
@@ -17,6 +18,8 @@ export async function GET(
   _request: NextRequest,
   context: RouteContext
 ) {
+  const denied = await checkAccess('receipt');
+  if (denied) return denied;
   try {
     const { id } = await context.params;
     const items = await listReceiptItems(id);
@@ -46,6 +49,8 @@ export async function POST(
   request: NextRequest,
   context: RouteContext
 ) {
+  const denied = await checkAccess('receipt');
+  if (denied) return denied;
   try {
     const { id } = await context.params;
     const body = await request.json();

@@ -32,6 +32,8 @@ export function FileUploadZone() {
   const [isDragging, setIsDragging] = useState(false);
   const [selectedInstitution, setSelectedInstitution] = useState<Institution | ''>('');
   const [uploadResults, setUploadResults] = useState<FileUploadResult[]>([]);
+  const [confirmation, setConfirmation] = useState('');
+  const [resetError, setResetError] = useState('');
   const [showResetModal, setShowResetModal] = useState(false);
   const [isResetting, setIsResetting] = useState(false);
 
@@ -45,23 +47,23 @@ export function FileUploadZone() {
     setIsDragging(false);
   }, []);
 
-  const handleDrop = useCallback((e: React.DragEvent) => {
+  const handleDrop = (e: React.DragEvent) => {
     e.preventDefault();
     setIsDragging(false);
     const files = Array.from(e.dataTransfer.files);
     if (files.length > 0) {
       handleUploadMultiple(files);
     }
-  }, [selectedInstitution]);
+  };
 
-  const handleFileSelect = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files ? Array.from(e.target.files) : [];
     if (files.length > 0) {
       handleUploadMultiple(files);
     }
     // Reset input so same file can be selected again
     e.target.value = '';
-  }, [selectedInstitution]);
+  };
 
   const handleUploadMultiple = async (files: File[]) => {
     // Add all files to results with pending status
@@ -123,7 +125,7 @@ export function FileUploadZone() {
         }
         return updated;
       });
-    } catch (error) {
+    } catch {
       setUploadResults(prev => {
         const updated = [...prev];
         updated[resultIndex] = {
@@ -147,7 +149,11 @@ export function FileUploadZone() {
   const handleResetDatabase = async () => {
     setIsResetting(true);
     try {
-      const response = await fetch('/api/reset', { method: 'DELETE' });
+      const response = await fetch('/api/reset', {
+        method: 'DELETE', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ password: confirmation }),
+      });
+      if (!response.ok) setResetError('המחיקה לא בוצעה. בדקו את הסיסמה ונסו שוב.');
       if (response.ok) {
         setUploadResults([]);
         setShowResetModal(false);
@@ -156,6 +162,7 @@ export function FileUploadZone() {
     } catch (error) {
       console.error('Reset failed:', error);
     } finally {
+      setConfirmation('');
       setIsResetting(false);
     }
   };
@@ -201,7 +208,7 @@ export function FileUploadZone() {
       >
         <input
           type="file"
-          accept=".csv,.xlsx,.xls,.pdf"
+          accept=".csv,.xlsx,.pdf"
           onChange={handleFileSelect}
           className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
           multiple
@@ -219,7 +226,7 @@ export function FileUploadZone() {
           </p>
           <div className="mt-4 flex items-center gap-2 text-sm text-[var(--text-3)]">
             <FileSpreadsheet className="h-4 w-4" />
-            <span>CSV, XLS, XLSX, PDF</span>
+            <span>CSV, XLSX, PDF</span>
           </div>
         </div>
       </div>
@@ -243,8 +250,14 @@ export function FileUploadZone() {
         cancelText="ביטול"
         variant="danger"
         onConfirm={handleResetDatabase}
-        onCancel={() => setShowResetModal(false)}
-      />
+        onCancel={() => { setConfirmation(''); setResetError(''); setShowResetModal(false); }}
+      >
+        <label className="mt-4 block">סיסמה לאישור המחיקה
+          <input type="password" autoComplete="current-password" value={confirmation}
+            className="mt-1 block w-full rounded border p-2" onChange={e => setConfirmation(e.target.value)} />
+        </label>
+        {resetError && <p role="alert" className="mt-2 text-red-700">{resetError}</p>}
+      </ConfirmModal>
 
       {/* Upload Results */}
       {uploadResults.length > 0 && (

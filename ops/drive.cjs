@@ -30,10 +30,21 @@ function setup(){
   token.expiry='2000-01-01T00:00:00Z'
   if(!fs.existsSync(config))fs.writeFileSync(config,'[ffdrive]\ntype = drive\nscope = drive.file\nroot_folder_id = '+folder+'\ntoken = '+JSON.stringify(token)+'\n',{flag:'wx',mode:0o600})
 }
-function client(args){
+function once(args){
   return execFileSync(vault+'/rclone',['--config',config,'--cache-dir',vault+'/cache','--retries','4','--retries-sleep','5s',
     '--low-level-retries','3','--contimeout','15s','--timeout','90s','--log-level','NOTICE',...args],
     {stdio:['ignore','pipe','pipe'],timeout:160000,encoding:'utf8'})
+}
+const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms+crypto.randomInt(1200)))
+async function client(args){
+  for(let attempt=0;attempt<5;attempt++){
+    try{return once(args)}
+    catch(err){
+      const limited=/rateLimitExceeded|quotaExceeded|rate limit exceeded|429|rate.limit|quota.*per minute/i.test(String(err.stderr))
+      if(!limited||attempt===4)throw err
+      await pause(Math.min(55000,6000*2**attempt))
+    }
+  }
 }
 function access(){
   const data=read(config)
@@ -63,7 +74,7 @@ async function request(path,patch){
     const retry=[429,500,502,503,504].includes(res.status)||
       (res.status===403&&['rateLimitExceeded','userRateLimitExceeded','sharingRateLimitExceeded','backendError'].includes(reason))
     if(!patch&&retry&&attempt<4){
-      const seconds=Math.min(40,Math.max(2**(attempt+1),Number(res.headers.get('retry-after'))||0))
+      const seconds=Math.min(60,Math.max(6*2**attempt,Number(res.headers.get('retry-after'))||0))
       await new Promise(resolve=>setTimeout(resolve,seconds*1000+crypto.randomInt(1500)))
       continue
     }
@@ -86,7 +97,10 @@ async function checkTarget(bytes){
   stage='rclone renewal'
   // Trigger renewal with a narrow list of our folder. The official Drive
   // metadata request below checks storage quota and account ownership once.
-  client(['lsjson','ffdrive:','--max-depth','1','--files-only','--no-modtime','--no-mimetype'])
+  const token=JSON.parse(read(config).match(/^token\s*=\s*(.+)$/m)[1])
+  if(!(Date.parse(token.expiry)>Date.now()+900000)){
+    await client(['lsjson','ffdrive:','--max-depth','1','--files-only','--no-modtime','--no-mimetype'])
+  }
   const about=await request('about?fields=user(permissionId),storageQuota(limit,usage)')
   stage='account identity'
   assert.equal(about.user.permissionId,owner)
@@ -94,6 +108,7 @@ async function checkTarget(bytes){
   const free=Number(about.storageQuota.limit)-Number(about.storageQuota.usage)
   assert(Number.isSafeInteger(free)&&free>bytes+100000000)
   stage='private folder'
+  await pause(1200)
   const f=await request('files/'+folder+'?fields=id,mimeType,name,trashed,ownedByMe,shared')
   stage='folder privacy'
   privateFile(f)
@@ -125,15 +140,16 @@ async function transfer(){
   assert.equal(state.folder,folder)
   stage='encrypted upload'
   const remote='ffdrive:'+name
-  client(['copyto',input,remote,'--immutable','--no-traverse','--drive-stop-on-upload-limit'])
+  await client(['copyto',input,remote,'--immutable','--no-traverse','--drive-stop-on-upload-limit'])
   stage='uploaded file verification'
   await new Promise(resolve=>setTimeout(resolve,2500))
-  const stat=JSON.parse(client(['lsjson',remote,'--stat']))
+  const stat=JSON.parse(await client(['lsjson',remote,'--stat']))
   assert(stat.Name===name&&stat.Size===bytes&&!stat.IsDir&&id(stat.ID))
   const item={id:stat.ID,name,bytes,stamp,digest,at:Date.now()}
+  await pause(1800)
   await metadata(folder,item)
   stage='download and integrity'
-  client(['copyto',remote,output,'--immutable','--no-traverse'])
+  await client(['copyto',remote,output,'--immutable','--no-traverse'])
   assert(sha(fs.readFileSync(output))===digest)
   state.history.push(item)
   save(ledger,state)

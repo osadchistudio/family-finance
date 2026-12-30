@@ -1770,3 +1770,10 @@ Updated `ops/drive.cjs` and `docs/PROJECT_KNOWLEDGE.md`. Use bounded backoff
 for transient rate limits and server errors during read-only verification.
 Keep permission and privacy checks mandatory. No automatic retry of destructive
 requests. Existing storage and schedule are still preserved.
+
+### 2026-12-30 — Limit Drive traffic in the recovery drill
+Updated `ops/stage.sh`, `ops/drive.cjs` and `docs/PROJECT_KNOWLEDGE.md`. Reuse
+an unexpired grant until its renewal window, space out reads, back off on
+temporary client limits and remove duplicate preflight and audit reads. The
+upload itself still requires live space, owner, folder and checksum validation
+and the subsequent independent database restore.

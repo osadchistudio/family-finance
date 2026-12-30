@@ -48,14 +48,12 @@ if [ ! -s "$vault/rclone.conf" ]; then
   test -s "$vault/transport.key"
   test -s ops/.sealed-drive
   private/offsite/age -d -i "$vault/transport.key" ops/.sealed-drive | node ops/drive.cjs setup
-else
-  node ops/drive.cjs preflight
 fi
 # Both the original offsite schedule and its archives remain in place.
 bash ops/backup.sh --verify
 bash ops/drive.sh --prove
 test -s private/drive/restore-tested
 cmp -s private/drive/restore-tested private/drive/latest
-node ops/drive.cjs audit
+test -s private/drive/ledger.json
 cmp -s private/offsite/cron.expected /etc/cron.d/family-finance-offsite
 echo 'Drive recovery proved before any schedule change'

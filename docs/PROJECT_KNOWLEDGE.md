@@ -1719,3 +1719,14 @@ Require the free plan, impose space and retention limits and verify each part
 by authenticated download. A one-time in-memory test identity permits a full
 restore drill in an isolated database without accessing the owner's recovery
 key. The independent nightly local backup remains unchanged.
+
+### 2026-12-30 — Enable the independent encrypted backup schedule
+Updated `ops/stage.sh` and `docs/PROJECT_KNOWLEDGE.md`. Verify a fresh,
+single-recipient backup using the scheduler environment, then install the
+offsite cron entry for 02:45 host time with subsequent checks at 08:45,
+14:45 and 20:45. Already uploaded snapshots are skipped. The script keeps
+up to 14 verified versions within a 650 MB retention budget and limits each
+backup to about 100 MB to bound use of the free project. Oversized archives
+stop locally. The original 02:22 job and production configuration do not
+depend on external storage. Review private/offsite/last-success and cron.log
+on the host if a daily upload is missing.

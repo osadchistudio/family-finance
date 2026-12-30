@@ -44,9 +44,44 @@ fi
 test "$(private/offsite/age --version)" = v1.4.0
 printf 'probe' | private/offsite/age -R private/offsite/recipient >/dev/null
 echo 'Pinned encryption tool and recipient verified'
-# The local backup continues to run even if the external service is unavailable.
-bash ops/backup.sh --verify
-bash ops/offsite.sh --prove
 test -s private/offsite/restore-tested
-cmp -s private/offsite/restore-tested private/offsite/latest
-echo 'Offsite recovery drill passed'
+test -s private/offsite/ledger.json
+test -s private/offsite/latest
+# Run the ordinary single-recipient path once with the scheduler's reduced environment.
+run_backup(){
+  env -i SHELL=/bin/sh HOME=/root LOGNAME=root USER=root PATH=/usr/local/bin:/usr/bin:/bin /bin/bash /var/lib/family-finance/ops/offsite.sh
+}
+if [ ! -s private/offsite/schedule-verified ]; then
+  bash ops/backup.sh
+  run_backup
+  test "$(cat private/offsite/restore-tested)" != "$(cat private/offsite/latest)"
+  test -f "backups/$(cat private/offsite/latest)/complete"
+  run_backup
+fi
+node <<'JS'
+const fs=require('node:fs'),assert=require('node:assert/strict'),crypto=require('node:crypto')
+const read=n=>fs.readFileSync('private/offsite/'+n,'utf8').trim()
+const data=JSON.parse(read('ledger.json'))
+assert.equal(data.bucket,'ff-offsite-'+crypto.createHash('sha256').update(read('recipient')).digest('hex').slice(0,16))
+assert(data.history.some(v=>v.stamp===read('latest')&&v.checked&&v.parts.length>0))
+assert(data.pending.length===0)
+assert(data.history.length<=14)
+assert(data.history.reduce((n,v)=>n+v.bytes,0)<=650000000)
+assert(new Date(read('last-success')).valueOf()>Date.now()-86400000)
+JS
+echo 'Normal encrypted backup and retry behavior verified'
+job=/etc/cron.d/family-finance-offsite
+candidate=private/offsite/cron.expected
+cat > "$candidate" <<'SCHEDULE'
+SHELL=/bin/sh
+PATH=/usr/local/bin:/usr/bin:/bin
+45 2,8,14,20 * * * root umask 077; /bin/bash /var/lib/family-finance/ops/offsite.sh >>/var/lib/family-finance/private/offsite/cron.log 2>&1
+SCHEDULE
+if [ ! -e "$job" ]; then
+  install -o root -g root -m 644 "$candidate" "$job"
+fi
+cmp -s "$candidate" "$job"
+test "$(stat -c %u:%g:%a "$job")" = 0:0:644
+systemctl is-active --quiet cron
+date -u +%FT%TZ > private/offsite/schedule-verified
+echo 'Independent offsite schedule installed and verified'

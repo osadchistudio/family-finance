@@ -1,5 +1,4 @@
 #!/bin/bash
-# Switch only the runtime configuration of the already tested release.
 set -Eeuo pipefail
 umask 077
 base=/var/lib/family-finance
@@ -7,94 +6,106 @@ cd "$base"
 exec 2>>setup.log
 exec 9>setup.lock; flock -n 9
 exec 8>release.lock; flock -n 8
-trap 'echo "Preflight stopped at line $LINENO"' ERR
-test ! -e private/migrated
-out=$(cat private/rehearsed)
+trap 'echo "Validation stopped at line $LINENO"' ERR
+test -s private/migrated
+out=$(cat private/migrated)
 [[ "$out" =~ ^backups/source-[0-9TZ-]+-[a-f0-9]{16}$ ]]
 test -f "$out/target-verified"
 (cd "$out" && sha256sum --check SHA256SUMS >/dev/null)
+test "$(stat -c %u:%a .)" = 0:700
+test "$(stat -c %u:%a "$out")" = 0:700
 test -S socket/.s.PGSQL.5432
 test "$(docker inspect -f '{{.HostConfig.NetworkMode}}' family-finance-db)" = none
 test "$(docker inspect -f '{{.State.Running}}' ff-web)" = true
+test "$(docker inspect -f '{{.HostConfig.ReadonlyRootfs}}' ff-web)" = true
+grep -Fq '22 2 * * * root test ! -s /var/lib/family-finance/private/migrated || /bin/bash /var/lib/family-finance/ops/backup.sh' /etc/cron.d/family-finance-private-backup
+systemctl is-active --quiet cron
 release=$(readlink -f current)
 [[ "$release" == "$base"/releases/release-* ]]
-mount=$(docker inspect -f '{{range .Mounts}}{{if eq .Destination "/run/finance.json"}}{{.Source}}{{end}}{{end}}' ff-web)
-test "$mount" = "$release/runtime.json"
-test -s "$mount"
-node ops/transfer.cjs verify-target "$out"
-node ops/transfer.cjs verify-source "$out"
-# Keep rollback settings private. Only the application account is granted to the web container.
-stamp=$(openssl rand -hex 8)
-before="$base/private/runtime-before-$stamp.json"
-cp "$mount" "$before"
-chmod 600 "$before"
-next="$release/verified-$stamp.json"
-node - "$mount" "$next" <<'JS'
-const fs=require('fs'),assert=require('assert/strict')
-const cfg=JSON.parse(fs.readFileSync(process.argv[2]))
-const env=require('/root/family-finance/node_modules/dotenv').parse(fs.readFileSync('/root/family-finance/.env'))
-assert.equal(cfg.DATABASE_URL,env.DATABASE_URL)
-const pw=fs.readFileSync('private/application','utf8').trim()
-assert(/^[0-9a-f]{72}$/.test(pw))
-cfg.DATABASE_URL='postgresql://ff_app:'+pw+'@localhost/finance?host=%2Fvar%2Frun%2Fpostgresql'
-cfg.RECEIPT_IMAGE_STORAGE_BACKEND='local'
-for(const k of Object.keys(cfg))if(k.startsWith('SUPABASE_')||k==='DIRECT_URL')delete cfg[k]
-fs.writeFileSync(process.argv[3],JSON.stringify(cfg),{mode:0o600,flag:'wx'})
-JS
-chown 1000:1000 "$next"
-test -f /etc/cron.d/family-finance-private-backup
-systemctl is-active --quiet cron
+test -f "$release/app/server.js"
+echo 'Private backup permissions, network isolation and schedule confirmed'
+# Use a throwaway instance with no network and no real session keys.
+# Run the normal login handler against one random test credential in memory.
 image=$(docker inspect -f '{{.Image}}' ff-web)
-validate_client(){
-  "$@" node - <<'JS'
-const fs=require('fs'),assert=require('assert/strict')
-const {Client}=require('pg')
+docker run -i --rm --network none --user 1000:1000 --read-only --cap-drop ALL --security-opt no-new-privileges \
+  --log-driver none --tmpfs /tmp:rw,noexec,nosuid,size=64m --memory 320m --pids-limit 96 \
+  -v "$release/app:/app:ro" -v "$base/socket:/var/run/postgresql:ro" \
+  -v "$release/runtime.json:/run/finance.json:ro" -w /app "$image" node - <<'JS'
+const {spawn}=require('node:child_process')
+const fs=require('node:fs'),crypto=require('node:crypto'),assert=require('node:assert/strict')
 const cfg=JSON.parse(fs.readFileSync('/run/finance.json'))
+const url=new URL(cfg.DATABASE_URL)
+assert.equal(url.searchParams.get('host'),'/var/run/postgresql')
+assert.equal(url.username,'ff_app')
+assert.equal(url.pathname,'/finance')
+assert.equal(cfg.RECEIPT_IMAGE_STORAGE_BACKEND,'local')
 assert(!Object.keys(cfg).some(k=>k.startsWith('SUPABASE_')))
-async function check(){
- const c=new Client({connectionString:cfg.DATABASE_URL,connectionTimeoutMillis:7000,query_timeout:10000})
- await c.connect()
- try {
-   await c.query('BEGIN READ ONLY')
-   const {rows:[v]}=await c.query(`SELECT current_database()='finance' AND current_user='ff_app' AND inet_server_addr() IS NULL AND EXISTS (SELECT 1 FROM public."Transaction" t JOIN public."Account" a ON a.id=t."accountId") AS ok`)
-   assert(v.ok)
-   await c.query('SELECT t."isRecurring", a."cardNumber", f."source", r."storeId" FROM public."Transaction" t JOIN public."Account" a ON t."accountId"=a.id LEFT JOIN public."FileUpload" f ON f.id=t."fileUploadId" LEFT JOIN public."Receipt" r ON false LIMIT 1')
-   await c.query('ROLLBACK')
- } finally{await c.end()}
+assert(cfg.AUTH_PASSWORD_SCRYPT&&cfg.AUTH_COOKIE_TOKEN&&!cfg.LOCAL_AUTH_BYPASS)
+url.searchParams.set('options','-c default_transaction_read_only=on')
+const nonce=()=>crypto.randomBytes(32).toString('hex')
+const username=nonce(),password=nonce(),salt=crypto.randomBytes(16)
+const digest=crypto.createHash('sha256').update(password).digest('hex')
+const proof=crypto.scryptSync(digest,salt,32,{N:32768,r:8,p:3,maxmem:67108864})
+const base='http://127.0.0.1:3000'
+const server=spawn(process.execPath,['server.js'],{stdio:'ignore',env:{
+  NODE_ENV:'production',NEXT_TELEMETRY_DISABLED:'1',APP_BASE_URL:base,HOSTNAME:'127.0.0.1',PORT:'3000',
+  DATABASE_URL:url.href,AUTH_USERNAME:username,AUTH_COOKIE_TOKEN:nonce(),ENCRYPTION_SECRET:nonce(),
+  AUTH_PASSWORD_SCRYPT:salt.toString('hex')+':'+proof.toString('hex')
+}})
+const request=(route,opts={})=>fetch(base+route,{redirect:'error',signal:AbortSignal.timeout(12000),...opts})
+async function verify(){
+  let ready=false
+  for(let i=0;i<30;i++){
+    if(await request('/login').then(r=>r.ok).catch(()=>false)){ready=true;break}
+    await new Promise(resolve=>setTimeout(resolve,500))
+  }
+  assert(ready)
+  assert.equal((await request('/api/transactions?limit=1')).status,401)
+  const r=await request('/api/auth/login',{method:'POST',headers:{'content-type':'application/json',origin:base},body:JSON.stringify({username,password})})
+  assert.equal(r.status,200)
+  const cookie=r.headers.get('set-cookie')
+  assert(cookie.includes('HttpOnly')&&cookie.includes('Secure'))
+  const options={headers:{cookie:cookie.split(';')[0]}}
+  const health=await request('/api/system/health',options)
+  assert(health.ok&&(await health.json()).dbState==='up')
+  const res=await request('/api/transactions?limit=1',options)
+  assert(res.ok)
+  const data=await res.json()
+  assert(data.transactions.length===1&&data.total>0&&data.transactions[0].account.id===data.transactions[0].accountId)
+  console.log('Isolated sign-in, health, transaction and account query passed')
 }
-check().catch(()=>{process.exitCode=1})
+verify().catch(()=>{process.exitCode=1}).finally(()=>server.kill('SIGKILL'))
 JS
-}
-validate_client docker run -i --rm --network none --user 1000:1000 --read-only --cap-drop ALL --security-opt no-new-privileges -v "$release/app:/app:ro" -v "$base/socket:/var/run/postgresql:ro" -v "$next:/run/finance.json:ro" -w /app "$image"
-echo 'Isolated application connection confirmed'
-probe(){
-  for i in $(seq 1 20); do
-    if curl -fsS --max-time 4 http://127.0.0.1:3000/login | grep -i 'family finance' >/dev/null; then return 0;fi
-    sleep 1
-  done
-  return 1
-}
-rollback(){
-  trap - ERR
-  cp "$before" "$mount.rollback"
-  chmod 600 "$mount.rollback"
-  chown 1000:1000 "$mount.rollback"
-  mv "$mount.rollback" "$mount"
-  docker restart ff-web >/dev/null
-  echo 'Previous runtime restored'
-  exit 1
-}
-# Recheck the source with the application stopped, so even the last write is accounted for.
-trap rollback ERR
-docker stop --time 15 ff-web >/dev/null
+# Capture private post-migration checks. No user records or results go to CI.
 node ops/transfer.cjs verify-source "$out"
-mv "$next" "$mount"
-docker start ff-web >/dev/null
-probe
-validate_client docker exec -i ff-web
-test "$(curl -sS --max-time 7 https://osadchi-systems.com/api/system/health -o /dev/null -w '%{http_code}')" = 401
-curl -fsS --retry 2 --max-time 8 https://osadchi-systems.com/login -D - -o /dev/null | grep -i '^x-frame-options: DENY' >/dev/null
-printf '%s\n' "$out" > private/migrated.tmp
-mv private/migrated.tmp private/migrated
-trap - ERR
-echo 'Private PostgreSQL active and HTTPS verified'
+node ops/transfer.cjs verify-target "$out"
+node - "$out" <<'JS'
+const fs=require('node:fs'),assert=require('node:assert/strict')
+const env=require('/root/family-finance/node_modules/dotenv').parse(fs.readFileSync('/root/family-finance/.env'))
+const {Client}=require('/root/family-finance/node_modules/pg')
+const dir=process.argv[2],meta=JSON.parse(fs.readFileSync(dir+'/snapshot.json'))
+async function review(){
+  const c=new Client({connectionString:env.DATABASE_URL,connectionTimeoutMillis:10000,query_timeout:18000})
+  await c.connect()
+  try {
+    await c.query('BEGIN READ ONLY')
+    const {rows}=await c.query(`SELECT t.relname, t.relrowsecurity, t.relacl::text AS acl,
+      EXISTS (SELECT FROM pg_policy p WHERE p.polrelid=t.oid) AS policies,
+      has_table_privilege('anon',t.oid,'SELECT, INSERT, UPDATE, DELETE, TRUNCATE') OR
+      has_table_privilege('authenticated',t.oid,'SELECT, INSERT, UPDATE, DELETE, TRUNCATE') AS grants
+      FROM pg_class t WHERE t.relnamespace='public'::regnamespace AND t.relkind='r'
+        AND t.relname=ANY($1::text[])`,[meta.inventory])
+    assert.equal(rows.length,meta.inventory.length)
+    const storage=await c.query("SELECT EXISTS(SELECT FROM storage.objects) AS files")
+    await c.query('ROLLBACK')
+    const report={checked:new Date().toISOString(),sourceAndTargetVerified:true,structure:rows,
+      storageReview:storage.rows[0].files,dates:meta.dates,tables:meta.tables}
+    fs.writeFileSync(dir+'/verification.json',JSON.stringify(report),{mode:0o600,flag:'wx'})
+    if(rows.some(r=>r.grants&&(!r.relrowsecurity||r.policies)))console.log('Legacy permission review required')
+    else console.log('Legacy access review complete')
+    if(report.storageReview)console.log('Provider object review required')
+    else console.log('Provider storage reconciliation complete')
+  }finally{await c.end()}
+}
+review().catch(()=>{process.exitCode=1})
+JS

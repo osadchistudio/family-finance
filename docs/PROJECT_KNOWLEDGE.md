@@ -1676,3 +1676,10 @@ copy of the application container, and compare the source after stopping web
 writes. Restart the same release using only local database and media storage.
 Roll back if startup, relational queries or HTTPS checks fail. The success
 marker enables the scheduled backup and selects PostgreSQL for future releases.
+
+### 2026-12-30 — Verify the active configuration
+Updated `ops/stage.sh` and `docs/PROJECT_KNOWLEDGE.md`. Replace the switch with
+read-only checks of the isolated private database, backup job and old source.
+Run a short-lived networkless app copy with temporary in-memory test credentials
+to verify normal authentication, health and relational queries. Save detailed
+comparison and permission metadata in the protected snapshot directory only.

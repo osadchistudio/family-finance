@@ -1641,3 +1641,9 @@ and other applications are not changed.
 ### 2026-12-30 — Match active Caddy routing
 Updated `ops/stage.sh` and `docs/PROJECT_KNOWLEDGE.md` to verify the existing
 proxy's internal route to the login page using read-only configuration data.
+
+### 2026-12-30 — Resume the approved source
+Updated `ops/stage.sh` and `docs/PROJECT_KNOWLEDGE.md`. Match the live runtime,
+database URL, project and organization, require the free tier, resume only the
+paused source and check its application data in a read-only transaction.
+No plan changes, point-in-time recovery, imports or data exports are performed.

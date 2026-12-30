@@ -31,7 +31,7 @@ function setup(){
   if(!fs.existsSync(config))fs.writeFileSync(config,'[ffdrive]\ntype = drive\nscope = drive.file\nroot_folder_id = '+folder+'\ntoken = '+JSON.stringify(token)+'\n',{flag:'wx',mode:0o600})
 }
 function client(args){
-  return execFileSync(vault+'/rclone',['--config',config,'--cache-dir',vault+'/cache','--retries','2',
+  return execFileSync(vault+'/rclone',['--config',config,'--cache-dir',vault+'/cache','--retries','4','--retries-sleep','5s',
     '--low-level-retries','3','--contimeout','15s','--timeout','90s','--log-level','NOTICE',...args],
     {stdio:['ignore','pipe','pipe'],timeout:160000,encoding:'utf8'})
 }
@@ -47,17 +47,30 @@ function access(){
 }
 async function request(path,patch){
   const headers={Authorization:'Bearer '+access()}
-  const options={headers,redirect:'error',signal:AbortSignal.timeout(25000)}
+  const options={headers,redirect:'error'}
   if(patch){
     headers['Content-Type']='application/json'
     options.method='PATCH'
     options.body=JSON.stringify(patch)
   }
-  stage='Drive metadata request'
-  const res=await fetch('https://www.googleapis.com/drive/v3/'+path,options)
-  if(!res.ok&&[400,401,403,404,429].includes(res.status))stage='Drive metadata HTTP '+res.status
-  assert(res.ok)
-  return res.json()
+  const endpoint=path.startsWith('about')?'quota':path.includes('sha256Checksum')?'object':'folder'
+  for(let attempt=0;attempt<5;attempt++){
+    stage='Drive '+endpoint+' request'
+    const res=await fetch('https://www.googleapis.com/drive/v3/'+path,{...options,signal:AbortSignal.timeout(25000)})
+    if(res.ok)return res.json()
+    const details=await res.json().catch(()=>({}))
+    const reason=details?.error?.errors?.[0]?.reason
+    const retry=[429,500,502,503,504].includes(res.status)||
+      (res.status===403&&['rateLimitExceeded','userRateLimitExceeded','sharingRateLimitExceeded','backendError'].includes(reason))
+    if(!patch&&retry&&attempt<4){
+      const seconds=Math.min(40,Math.max(2**(attempt+1),Number(res.headers.get('retry-after'))||0))
+      await new Promise(resolve=>setTimeout(resolve,seconds*1000+crypto.randomInt(1500)))
+      continue
+    }
+    stage='Drive '+endpoint+' HTTP '+res.status
+    if(['appNotAuthorizedToFile','insufficientFilePermissions','insufficientPermissions','rateLimitExceeded','userRateLimitExceeded','forbidden','quotaExceeded','dailyLimitExceeded','accessNotConfigured','storageQuotaExceeded','downloadQuotaExceeded'].includes(reason))stage+=' '+reason
+    throw Error('Provider check incomplete')
+  }
 }
 function privateFile(f){
   assert(f.ownedByMe===true&&f.shared===false&&f.trashed===false&&id(f.id))
@@ -114,6 +127,7 @@ async function transfer(){
   const remote='ffdrive:'+name
   client(['copyto',input,remote,'--immutable','--no-traverse','--drive-stop-on-upload-limit'])
   stage='uploaded file verification'
+  await new Promise(resolve=>setTimeout(resolve,2500))
   const stat=JSON.parse(client(['lsjson',remote,'--stat']))
   assert(stat.Name===name&&stat.Size===bytes&&!stat.IsDir&&id(stat.ID))
   const item={id:stat.ID,name,bytes,stamp,digest,at:Date.now()}

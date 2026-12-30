@@ -1764,3 +1764,9 @@ Updated `ops/drive.cjs` and `docs/PROJECT_KNOWLEDGE.md`. Use a single
 folder-scoped listing to confirm renewal. Check user identity and free space
 directly through Drive metadata, avoiding a duplicate quota request. Keep all
 existing upload and recovery gates.
+
+### 2026-12-30 — Verify uploads through transient provider limits
+Updated `ops/drive.cjs` and `docs/PROJECT_KNOWLEDGE.md`. Use bounded backoff
+for transient rate limits and server errors during read-only verification.
+Keep permission and privacy checks mandatory. No automatic retry of destructive
+requests. Existing storage and schedule are still preserved.

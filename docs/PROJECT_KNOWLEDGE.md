@@ -1683,3 +1683,11 @@ read-only checks of the isolated private database, backup job and old source.
 Run a short-lived networkless app copy with temporary in-memory test credentials
 to verify normal authentication, health and relational queries. Save detailed
 comparison and permission metadata in the protected snapshot directory only.
+
+### 2026-12-30 — Protect the retained copy
+Updated `ops/stage.sh` and `docs/PROJECT_KNOWLEDGE.md`. After confirming the
+independent database is live, compare original access metadata with the private
+report. Store inverse permission statements privately, remove unused browser
+role grants only on verified application tables and turn on row security where
+there are no policies. Verify role restrictions, owner access and source content.
+No records, provider plan or application configuration are changed.

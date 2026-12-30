@@ -44,3 +44,9 @@ fi
 test "$(private/offsite/age --version)" = v1.4.0
 printf 'probe' | private/offsite/age -R private/offsite/recipient >/dev/null
 echo 'Pinned encryption tool and recipient verified'
+# The local backup continues to run even if the external service is unavailable.
+bash ops/backup.sh --verify
+bash ops/offsite.sh --prove
+test -s private/offsite/restore-tested
+cmp -s private/offsite/restore-tested private/offsite/latest
+echo 'Offsite recovery drill passed'

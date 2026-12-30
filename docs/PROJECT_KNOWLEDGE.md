@@ -1710,3 +1710,12 @@ recipient on the host, pin the encryption utility by digest, verify the existing
 project's free plan and check private object storage access. No database records,
 provider keys, recovery identities or archives enter the deployment repository.
 This check does not yet enable a remote backup schedule.
+
+### 2026-12-30 — Test encrypted offsite disaster recovery
+Updated `ops/stage.sh`, `ops/offsite.sh`, `ops/offsite.cjs` and
+`docs/PROJECT_KNOWLEDGE.md`. Encrypt a verified dump, receipt archive and
+checksums with age before uploading to a separate private storage bucket.
+Require the free plan, impose space and retention limits and verify each part
+by authenticated download. A one-time in-memory test identity permits a full
+restore drill in an isolated database without accessing the owner's recovery
+key. The independent nightly local backup remains unchanged.

@@ -1691,3 +1691,14 @@ report. Store inverse permission statements privately, remove unused browser
 role grants only on verified application tables and turn on row security where
 there are no policies. Verify role restrictions, owner access and source content.
 No records, provider plan or application configuration are changed.
+
+### 2026-12-30 — Retire the migration entry point
+Updated `ops/stage.sh` and `docs/PROJECT_KNOWLEDGE.md`. The operations branch
+now checks the application with an isolated read-only login and exercises the
+local backup, media archive and independent PostgreSQL restore. It makes no
+provider requests and does not switch the live configuration. Migration files
+are under the protected backups directory identified by private/migrated.
+Ordinary nightly backups run at 02:22 host time on the application server.
+Verified snapshots are kept outside the normal rotation. For recovery, restore
+into a fresh database first, reapply the restricted web-role grants, and verify
+the data and corresponding media before selecting the restored database.

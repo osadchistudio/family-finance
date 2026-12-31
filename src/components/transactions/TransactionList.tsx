@@ -63,6 +63,8 @@ interface TransactionListProps {
   accounts: Account[];
   periodMode: PeriodMode;
   initialCategoryId?: string;
+  initialAccountId?: string;
+  initialMonth?: string;
   initialSnoozedSuggestionExpirations?: SnoozedSuggestionMap;
 }
 
@@ -491,16 +493,18 @@ export function TransactionList({
   accounts,
   periodMode,
   initialCategoryId = '',
+  initialMonth = '',
+  initialAccountId = '',
   initialSnoozedSuggestionExpirations = {},
 }: TransactionListProps) {
   const [transactions, setTransactions] = useState(initialTransactions);
   const [categories, setCategories] = useState(initialCategories);
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>(initialCategoryId);
-  const [selectedAccount, setSelectedAccount] = useState<string>('');
+  const [selectedAccount, setSelectedAccount] = useState<string>(initialAccountId);
   const [selectedAmountType, setSelectedAmountType] = useState<AmountTypeFilter>('all');
   const [isMobileFiltersOpen, setIsMobileFiltersOpen] = useState(false);
-  const [selectedMonth, setSelectedMonth] = useState<string>(''); // '' = all, 'YYYY-MM' = specific
+  const [selectedMonth, setSelectedMonth] = useState<string>(initialMonth); // '' = all, 'YYYY-MM' = specific
   const [viewMode, setViewMode] = useState<ViewMode>('list');
   const [selectedTransactionIds, setSelectedTransactionIds] = useState<Set<string>>(new Set());
   const [bulkCategoryId, setBulkCategoryId] = useState('');
@@ -618,13 +622,16 @@ export function TransactionList({
   };
 
   // Compute available months from transactions (sorted newest first)
+  const monthByDate = useMemo(() => {
+    const local = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Jerusalem' });
+    const dates = new Set(transactions.map(tx => tx.date));
+    return new Map(Array.from(dates, date => [date, local.format(new Date(date)).slice(0, 7)]));
+  }, [transactions]);
   const availableMonths = useMemo(() => {
     const monthSet = new Set<string>();
-    for (const tx of transactions) {
-      monthSet.add(dayjs(tx.date).format('YYYY-MM'));
-    }
+    for (const month of monthByDate.values()) monthSet.add(month);
     return Array.from(monthSet).sort((a, b) => b.localeCompare(a));
-  }, [transactions]);
+  }, [monthByDate]);
 
   const currentMonthIndex = selectedMonth ? availableMonths.indexOf(selectedMonth) : -1;
   const goToPrevMonth = () => {
@@ -665,7 +672,7 @@ export function TransactionList({
     const matchesAmountType = selectedAmountType === 'all'
       || (selectedAmountType === 'expense' && txAmount < 0)
       || (selectedAmountType === 'income' && txAmount > 0);
-    const matchesMonth = !selectedMonth || dayjs(tx.date).format('YYYY-MM') === selectedMonth;
+    const matchesMonth = !selectedMonth || monthByDate.get(tx.date) === selectedMonth;
     return matchesSearch && matchesCategory && matchesAccount && matchesAmountType && matchesMonth;
   });
   const filteredUncategorizedTransactions = useMemo(
@@ -1752,10 +1759,10 @@ export function TransactionList({
   };
 
   return (
-    <div className="bg-white rounded-xl shadow-sm">
+    <div className="ff-card ff-transactions">
       {/* Filters */}
       <div className="p-4 border-b flex flex-wrap items-stretch gap-3">
-        <div className="hidden sm:block w-full lg:flex-1 lg:min-w-[260px] relative">
+        <div className="hidden sm:block w-full xl:flex-1 xl:min-w-[220px] relative">
           <Search className="absolute right-3 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-400" />
           {searchTerm.trim() && (
             <button
@@ -1773,7 +1780,7 @@ export function TransactionList({
           <input
             ref={searchInputRef}
             type="text"
-            placeholder="חיפוש תנועות או סכום..."
+            aria-label="חיפוש תנועות או סכום" placeholder="חיפוש תנועות או סכום…"
             value={searchTerm}
             onChange={(e) => setSearchTerm(stripTrailingFinalDot(e.target.value))}
             className="w-full pr-10 pl-10 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
@@ -1814,7 +1821,7 @@ export function TransactionList({
             <input
               ref={searchInputRef}
               type="text"
-              placeholder="חיפוש תנועות או סכום..."
+              aria-label="חיפוש תנועות או סכום" placeholder="חיפוש תנועות או סכום…"
               value={searchTerm}
               onChange={(e) => setSearchTerm(stripTrailingFinalDot(e.target.value))}
               className="w-full h-11 pr-10 pl-10 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
@@ -1822,10 +1829,10 @@ export function TransactionList({
           </div>
         </div>
 
-        <div className="hidden sm:flex w-full sm:flex-row sm:flex-wrap gap-3">
+        <div className="hidden sm:flex w-full xl:w-auto sm:flex-row sm:flex-wrap gap-3">
           <div className="w-full sm:w-[180px]">
             <select
-              value={selectedAccount}
+              aria-label="חשבון" value={selectedAccount}
               onChange={(e) => setSelectedAccount(e.target.value)}
               className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
             >
@@ -1839,7 +1846,7 @@ export function TransactionList({
           </div>
           <div className="w-full sm:w-[180px]">
             <select
-              value={selectedCategory}
+              aria-label="קטגוריה" value={selectedCategory}
               onChange={(e) => setSelectedCategory(e.target.value)}
               className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
             >
@@ -1854,7 +1861,7 @@ export function TransactionList({
           </div>
           <div className="w-full sm:w-[170px]">
             <select
-              value={selectedAmountType}
+              aria-label="סוג תנועה" value={selectedAmountType}
               onChange={(e) => setSelectedAmountType(e.target.value as AmountTypeFilter)}
               className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
             >
@@ -1868,27 +1875,30 @@ export function TransactionList({
         {/* View mode toggle */}
         <div className="w-full sm:w-auto grid grid-cols-3 rounded-lg border border-gray-300 overflow-hidden">
           <button
+            aria-pressed={viewMode === 'list'}
             onClick={() => chooseViewMode('list')}
-            className={`px-3 py-2 flex items-center justify-center gap-1 text-sm ${
-              viewMode === 'list' ? 'bg-blue-50 text-blue-600' : 'text-gray-600 hover:bg-gray-50'
+            className={`px-1 sm:px-3 py-2 flex items-center justify-center gap-1 text-xs sm:text-sm ${
+              viewMode === 'list' ? 'bg-[var(--live-bg)] text-[var(--brand-dark)] font-medium' : 'text-gray-600 hover:bg-gray-50'
             }`}
           >
             <LayoutList className="h-4 w-4" />
             רשימה
           </button>
           <button
+            aria-pressed={viewMode === 'grouped'}
             onClick={() => chooseViewMode('grouped')}
-            className={`px-3 py-2 flex items-center justify-center gap-1 text-sm border-r ${
-              viewMode === 'grouped' ? 'bg-blue-50 text-blue-600' : 'text-gray-600 hover:bg-gray-50'
+            className={`px-1 sm:px-3 py-2 flex items-center justify-center gap-1 text-xs sm:text-sm border-r ${
+              viewMode === 'grouped' ? 'bg-[var(--live-bg)] text-[var(--brand-dark)] font-medium' : 'text-gray-600 hover:bg-gray-50'
             }`}
           >
             <Layers className="h-4 w-4" />
             מאוחד
           </button>
           <button
+            aria-pressed={viewMode === 'byCategory'}
             onClick={() => chooseViewMode('byCategory')}
-            className={`px-3 py-2 flex items-center justify-center gap-1 text-sm border-r ${
-              viewMode === 'byCategory' ? 'bg-blue-50 text-blue-600' : 'text-gray-600 hover:bg-gray-50'
+            className={`px-1 sm:px-3 py-2 flex items-center justify-center gap-1 text-xs sm:text-sm border-r ${
+              viewMode === 'byCategory' ? 'bg-[var(--live-bg)] text-[var(--brand-dark)] font-medium' : 'text-gray-600 hover:bg-gray-50'
             }`}
           >
             <PieChart className="h-4 w-4" />
@@ -1907,7 +1917,7 @@ export function TransactionList({
                 transition-all
                 ${isAutoCategorizing
                   ? 'bg-purple-100 text-purple-400 cursor-not-allowed'
-                  : 'bg-purple-600 text-white hover:bg-purple-700 shadow-sm hover:shadow'
+                  : 'bg-[var(--brand)] text-white hover:bg-[var(--brand-dark)]'
                 }
               `}
             >
@@ -1919,42 +1929,45 @@ export function TransactionList({
               ) : (
                 <>
                   <Wand2 className="h-4 w-4" />
-                  זהה וסווג אוטומטית ({uncategorizedCount})
+                  סיווג אוטומטי לכל החשבונות ({uncategorizedCount})
                 </>
               )}
             </button>
 
-            <button
-              onClick={handleDeleteUncategorized}
-              disabled={isDeletingUncategorized || filteredUncategorizedCount === 0}
-              className={`
-                w-full sm:w-auto px-4 py-2 rounded-lg flex items-center justify-center gap-2 text-sm font-medium
-                transition-all border
-                ${isDeletingUncategorized || filteredUncategorizedCount === 0
-                  ? 'border-red-200 bg-red-50 text-red-300 cursor-not-allowed'
-                  : 'border-red-200 text-red-700 hover:bg-red-50'
-                }
-              `}
-              title="מחק תנועות לא מסווגות מתוך התצוגה הנוכחית"
-            >
-              {isDeletingUncategorized ? (
-                <>
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                  מוחק...
-                </>
-              ) : (
-                <>
-                  <Trash2 className="h-4 w-4" />
-                  מחק לא מסווגות ({filteredUncategorizedCount})
-                </>
-              )}
-            </button>
+            <details className="w-full sm:w-auto">
+              <summary className="py-2 text-sm text-[var(--text-2)]">פעולות נוספות</summary>
+              <button
+                onClick={handleDeleteUncategorized}
+                disabled={isDeletingUncategorized || filteredUncategorizedCount === 0}
+                className={`
+                  w-full sm:w-auto px-4 py-2 rounded-lg flex items-center justify-center gap-2 text-sm font-medium
+                  transition-all border
+                  ${isDeletingUncategorized || filteredUncategorizedCount === 0
+                    ? 'border-red-200 bg-red-50 text-red-300 cursor-not-allowed'
+                    : 'border-red-200 text-red-700 hover:bg-red-50'
+                  }
+                `}
+                title="מחק תנועות לא מסווגות מתוך התצוגה הנוכחית"
+              >
+                {isDeletingUncategorized ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    מוחק...
+                  </>
+                ) : (
+                  <>
+                    <Trash2 className="h-4 w-4" />
+                    מחק לא מסווגות ({filteredUncategorizedCount})
+                  </>
+                )}
+              </button>
+            </details>
           </>
         )}
 
         <button
           onClick={openManualModal}
-          className="w-full sm:w-auto px-4 py-2 rounded-lg border border-blue-200 text-blue-700 hover:bg-blue-50 text-sm font-medium flex items-center justify-center gap-2 transition-colors"
+          className="w-full sm:w-auto px-4 py-2 rounded-lg border border-[var(--brand)] text-[var(--brand)] hover:bg-[var(--live-bg)] text-sm font-medium flex items-center justify-center gap-2 transition-colors"
         >
           <Plus className="h-4 w-4" />
           הוסף ידנית
@@ -1985,7 +1998,7 @@ export function TransactionList({
 
             <div className="space-y-2">
               <select
-                value={selectedAccount}
+                aria-label="חשבון" value={selectedAccount}
                 onChange={(e) => setSelectedAccount(e.target.value)}
                 className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
               >
@@ -1998,7 +2011,7 @@ export function TransactionList({
               </select>
 
               <select
-                value={selectedCategory}
+                aria-label="קטגוריה" value={selectedCategory}
                 onChange={(e) => setSelectedCategory(e.target.value)}
                 className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
               >
@@ -2012,7 +2025,7 @@ export function TransactionList({
               </select>
 
               <select
-                value={selectedAmountType}
+                aria-label="סוג תנועה" value={selectedAmountType}
                 onChange={(e) => setSelectedAmountType(e.target.value as AmountTypeFilter)}
                 className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
               >
@@ -2043,11 +2056,8 @@ export function TransactionList({
       )}
 
       {recurringSuggestions.length > 0 && (
-        <div className="px-4 py-3 border-b bg-indigo-50/40">
-          <div className="flex items-center justify-between gap-3 mb-2">
-            <h3 className="text-sm font-semibold text-indigo-900">זיהוי חכם לתנועות קבועות</h3>
-            <span className="text-xs text-indigo-700">{recurringSuggestions.length} הצעות</span>
-          </div>
+        <details className="border-b bg-[var(--surface-page)] px-4 py-3">
+          <summary className="text-sm font-medium text-[var(--brand)]">הצעות לתנועות קבועות ({recurringSuggestions.length})</summary>
           <div className="space-y-2">
             {recurringSuggestions.map((suggestion) => {
               const isLoading = activeSuggestionKey === suggestion.key;
@@ -2107,7 +2117,7 @@ export function TransactionList({
               );
             })}
           </div>
-        </div>
+        </details>
       )}
 
       {selectedCount > 0 && (
@@ -2198,7 +2208,7 @@ export function TransactionList({
       {/* Month Navigation */}
       {availableMonths.length > 0 && (
         <div className="px-4 py-3 border-b bg-gray-50 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-          <div className="flex items-center justify-between sm:justify-start gap-2">
+          <div className="hidden items-center justify-between sm:flex sm:justify-start gap-2">
             <button
               onClick={goToPrevMonth}
               disabled={!selectedMonth && availableMonths.length === 0 || (selectedMonth !== '' && currentMonthIndex >= availableMonths.length - 1)}
@@ -2234,7 +2244,7 @@ export function TransactionList({
           {/* Quick month selector */}
           <div className="w-full sm:w-auto">
             <select
-              value={selectedMonth}
+              aria-label="חודש" value={selectedMonth}
               onChange={(e) => setSelectedMonth(e.target.value)}
               className="w-full sm:w-auto text-sm px-3 py-1.5 border border-gray-300 rounded-lg bg-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
             >
@@ -2249,6 +2259,24 @@ export function TransactionList({
         </div>
       )}
 
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b px-4 py-2 text-sm">
+        <p aria-live="polite" className="text-[var(--text-2)]">
+          {filteredTransactions.length.toLocaleString('he-IL')} תנועות
+          {selectedAccount && ` · ${accounts.find(account => account.id === selectedAccount)?.name}`}
+          {selectedCategory && ` · ${selectedCategory === 'uncategorized' ? 'ללא קטגוריה' : categories.find(category => category.id === selectedCategory)?.name}`}
+          {selectedAmountType !== 'all' && (selectedAmountType === 'income' ? ' · הכנסות' : ' · הוצאות')}
+        </p>
+        {(selectedMonth || selectedAccount || selectedCategory || searchTerm || selectedAmountType !== 'all') && (
+          <button className="min-h-9 font-medium text-[var(--brand)] hover:underline" onClick={() => {
+            setSearchTerm('');
+            setSelectedAccount('');
+            setSelectedCategory('');
+            setSelectedAmountType('all');
+            setSelectedMonth('');
+            window.history.replaceState(null, '', '/transactions');
+          }}>ניקוי כל המסננים</button>
+        )}
+      </div>
       {viewMode === 'list' ? (
         <>
           <div className="md:hidden divide-y divide-gray-100">
@@ -2295,7 +2323,7 @@ export function TransactionList({
                         </div>
                       </div>
                       <span className={`text-sm font-semibold whitespace-nowrap ${isExpense ? 'text-red-600' : 'text-green-600'}`}>
-                        {isExpense ? '' : '+'}{formatCurrency(Math.abs(amount))}
+                        {isExpense ? '' : '+'}{formatCurrency(amount)}
                       </span>
                     </div>
 
@@ -2489,7 +2517,7 @@ export function TransactionList({
                         </td>
                         <td className="px-4 py-3 text-left">
                           <span className={`text-sm font-semibold ${isExpense ? 'text-red-600' : 'text-green-600'}`}>
-                            {isExpense ? '' : '+'}{formatCurrency(Math.abs(amount))}
+                            {isExpense ? '' : '+'}{formatCurrency(amount)}
                           </span>
                         </td>
                         <td className="px-4 py-3 text-center">
@@ -2566,7 +2594,7 @@ export function TransactionList({
                         )}
                       </div>
                       <span className={`text-sm font-semibold whitespace-nowrap ${isExpense ? 'text-red-600' : 'text-green-600'}`}>
-                        {isExpense ? '' : '+'}{formatCurrency(Math.abs(group.totalAmount))}
+                        {isExpense ? '' : '+'}{formatCurrency(group.totalAmount)}
                       </span>
                     </div>
                     <CategorySelector
@@ -2653,7 +2681,7 @@ export function TransactionList({
                         </td>
                         <td className="px-4 py-3 text-left">
                           <span className={`text-sm font-semibold ${isExpense ? 'text-red-600' : 'text-green-600'}`}>
-                            {isExpense ? '' : '+'}{formatCurrency(Math.abs(group.totalAmount))}
+                            {isExpense ? '' : '+'}{formatCurrency(group.totalAmount)}
                           </span>
                         </td>
                       </tr>
@@ -2706,7 +2734,7 @@ export function TransactionList({
                     </div>
                     <div className="text-left">
                       <p className={`text-xl font-bold ${isExpense ? 'text-red-600' : 'text-green-600'}`}>
-                        {isExpense ? '' : '+'}{formatCurrency(Math.abs(data.total))}
+                        {isExpense ? '' : '+'}{formatCurrency(data.total)}
                       </p>
                     </div>
                   </div>
@@ -2778,7 +2806,7 @@ export function TransactionList({
                               onCategoryChange={handleCategoryChange}
                             />
                             <span className={`text-sm font-medium whitespace-nowrap ${txIsExpense ? 'text-red-600' : 'text-green-600'}`}>
-                              {txIsExpense ? '' : '+'}{formatCurrency(Math.abs(amount))}
+                              {txIsExpense ? '' : '+'}{formatCurrency(amount)}
                             </span>
                           </div>
                         </div>

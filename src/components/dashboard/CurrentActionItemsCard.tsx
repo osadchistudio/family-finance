@@ -81,9 +81,9 @@ export function CurrentActionItemsCard({ status }: { status: CurrentActionItemsS
           </div>
           <div>
             <h3 className="ff-title text-base sm:text-lg">לטיפול עכשיו</h3>
-            <p className="mt-1 text-sm text-[var(--text-2)]">תקופה נוכחית: {status.periodLabel}</p>
+            <p className="mt-1 text-sm text-[var(--text-2)]">{status.periodLabel}</p>
             <p className="mt-3 text-sm text-[var(--live-fg)]">
-              אין כרגע משימות פתוחות לטיפול. המצב השוטף של התקופה נראה יציב ומעודכן.
+              אין משימות פתוחות לתקופה זו.
             </p>
           </div>
         </div>
@@ -96,16 +96,12 @@ export function CurrentActionItemsCard({ status }: { status: CurrentActionItemsS
       <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h3 className="ff-title text-base sm:text-lg">לטיפול עכשיו</h3>
-          <p className="mt-1 text-sm text-[var(--text-2)]">תקופה נוכחית: {status.periodLabel}</p>
+          <p className="mt-1 text-sm text-[var(--text-2)]">{status.periodLabel}</p>
         </div>
         <span className="ff-pill ff-pill-pending w-fit">
-          {status.totalOpenItems} נושאים פתוחים
+          נושאים פתוחים · {status.totalOpenItems}
         </span>
       </div>
-
-      <p className="mt-3 text-sm text-[var(--text-2)]">
-        אלו הדברים שכדאי לסגור עכשיו כדי שהתמונה של התקופה תהיה מלאה, נקייה וקלה יותר לקבלת החלטות.
-      </p>
 
       <div className="mt-4 grid gap-3">
         {status.items.map((item) => {

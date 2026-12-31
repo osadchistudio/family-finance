@@ -46,12 +46,13 @@ export function CategoryPieChart({ data, averageIncome }: CategoryPieChartProps)
       <p className="mb-3 text-xs text-[var(--text-2)] sm:mb-4 sm:text-sm">
         פריסת כל הקטגוריות ואחוז מתוך ממוצע ההכנסה החודשית
       </p>
-      <div className="flex flex-col lg:flex-row gap-4">
-        <div className="w-full lg:w-1/2 h-[220px] sm:h-64">
-          <ResponsiveContainer width="100%" height="100%">
+      <div className="flex flex-col md:flex-row xl:flex-col 2xl:flex-row gap-4">
+        <div className="w-full md:w-1/2 xl:w-full 2xl:w-1/2 h-[220px] sm:h-64">
+          <ResponsiveContainer width="100%" height="100%" initialDimension={{ width: 240, height: 220 }}>
             <PieChart>
               <Pie
                 data={pieData}
+                isAnimationActive={false}
                 cx="50%"
                 cy="50%"
                 innerRadius={42}
@@ -66,8 +67,8 @@ export function CategoryPieChart({ data, averageIncome }: CategoryPieChartProps)
               <Tooltip
                 formatter={(value) => `${formatCurrency(Number(value))} בממוצע לחודש`}
                 contentStyle={{
-                  backgroundColor: '#FBF8F2',
-                  border: '1px solid #D4CBB7',
+                  backgroundColor: '#FFFFFF',
+                  border: '1px solid #D6E0E6',
                   borderRadius: '12px',
                   direction: 'rtl'
                 }}
@@ -75,7 +76,7 @@ export function CategoryPieChart({ data, averageIncome }: CategoryPieChartProps)
             </PieChart>
           </ResponsiveContainer>
         </div>
-        <div className="w-full lg:w-1/2 flex flex-col justify-center">
+        <div className="w-full md:w-1/2 xl:w-full 2xl:w-1/2 flex flex-col justify-center">
           <div className="space-y-2 max-h-[220px] sm:max-h-64 overflow-y-auto pr-1">
             {data.map((category) => {
               const incomeShare = averageIncome > 0

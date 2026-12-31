@@ -147,9 +147,9 @@ export function SmartNudgesCard({ status }: { status: SmartNudgesStatus }) {
               <h3 className="ff-title text-base sm:text-lg">התראות חכמות</h3>
               <Lightbulb className="h-4 w-4 text-[var(--pub-fg)]" />
             </div>
-            <p className="mt-1 text-sm text-[var(--text-2)]">תקופה נוכחית: {status.periodLabel}</p>
+            <p className="mt-1 text-sm text-[var(--text-2)]">{status.periodLabel}</p>
             <p className="mt-3 text-sm text-[var(--pub-fg)]">
-              כרגע אין סימנים מיוחדים שדורשים תשומת לב. הקצב, המקורות, והקליטה נראים יציבים.
+              אין כרגע התראות לפי התנועות שנקלטו.
             </p>
           </div>
         </div>
@@ -165,16 +165,12 @@ export function SmartNudgesCard({ status }: { status: SmartNudgesStatus }) {
             <h3 className="ff-title text-base sm:text-lg">התראות חכמות</h3>
             <Lightbulb className="h-4 w-4 text-[var(--pen-fg)]" />
           </div>
-          <p className="mt-1 text-sm text-[var(--text-2)]">תקופה נוכחית: {status.periodLabel}</p>
+          <p className="mt-1 text-sm text-[var(--text-2)]">{status.periodLabel}</p>
         </div>
         <span className="ff-pill ff-pill-draft w-fit">
-          {visibleNudges.length} תובנות פעילות
+          התראות פעילות · {visibleNudges.length}
         </span>
       </div>
-
-      <p className="mt-3 text-sm text-[var(--text-2)]">
-        אלו סימנים חכמים שהמערכת מזהה עכשיו, לפני שהם הופכים לבעיה אמיתית או לפספוס בתמונת המצב.
-      </p>
 
       <div className="mt-4 grid gap-3">
         {visibleNudges.map((nudge) => {

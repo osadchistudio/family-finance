@@ -96,7 +96,7 @@ export function buildPeriods(mode: PeriodMode, now: Dayjs, count: number): Perio
 
 export function buildPeriodLabels(mode: PeriodMode) {
   return {
-    short: mode === 'billing' ? 'מחזור חיוב (10-10)' : 'חודש קלנדרי (1-1)',
+    short: mode === 'billing' ? 'מחזור חיוב מה־10 עד ה־9 בחודש הבא' : 'חודש קלנדרי',
     analyticsSuffix: mode === 'billing' ? 'מחזורי חיוב' : 'חודשים',
   };
 }

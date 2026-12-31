@@ -54,9 +54,9 @@ export function VariableBudgetStatusCard({ status }: VariableBudgetStatusCardPro
       <div className="ff-card ff-card-pad border-[var(--pub-bg)]">
         <div className="flex items-start justify-between gap-3">
         <div>
-          <h3 className="ff-title text-base sm:text-lg">עמידה בתקציב משתנות</h3>
-          <p className="mt-1 text-sm text-[var(--text-2)]">תקופה נוכחית: {status.periodLabel}</p>
-          <p className="mt-3 text-sm text-[var(--text-2)]">עדיין לא הוגדר תקציב משתנות לתקופה הזו, ולכן אין תחזית שימושית לקצב הנוכחי</p>
+          <h3 className="ff-title text-base sm:text-lg">תקציב להוצאות משתנות</h3>
+          <p className="mt-1 text-sm text-[var(--text-2)]">{status.periodLabel}</p>
+          <p className="mt-3 text-sm text-[var(--text-2)]">כדי לעקוב אחר ניצול התקציב, הגדירו סכום לכל קטגוריה שתרצו לכלול.</p>
         </div>
           <div className="ff-icon-shell ff-icon-pub h-10 w-10">
             <Target className="h-5 w-5" />
@@ -65,10 +65,10 @@ export function VariableBudgetStatusCard({ status }: VariableBudgetStatusCardPro
 
         <div className="mt-4">
           <Link
-            href="/monthly-summary"
+            href="/monthly-summary#budget"
             className="ff-button-primary"
           >
-            הגדר תקציב חודשי
+            הגדרת תקציב חודשי
           </Link>
         </div>
       </div>
@@ -102,8 +102,8 @@ export function VariableBudgetStatusCard({ status }: VariableBudgetStatusCardPro
     <div className="ff-card ff-card-pad">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <h3 className="ff-title text-base sm:text-lg">עמידה בתקציב משתנות</h3>
-          <p className="mt-1 text-sm text-[var(--text-2)]">תקופה נוכחית: {status.periodLabel}</p>
+          <h3 className="ff-title text-base sm:text-lg">תקציב להוצאות משתנות</h3>
+          <p className="mt-1 text-sm text-[var(--text-2)]">{status.periodLabel}</p>
         </div>
         <div className="ff-icon-shell ff-icon-pub h-10 w-10">
           <Target className="h-5 w-5" />
@@ -164,7 +164,7 @@ export function VariableBudgetStatusCard({ status }: VariableBudgetStatusCardPro
             </p>
           </div>
           <div className="rounded-[var(--r-lg)] border border-white/60 bg-[var(--surface-raised)] p-3">
-            <p className="ff-label">קצב משתנות יומי</p>
+            <p className="ff-label">הוצאה משתנה ליום</p>
             <p className="ff-number mt-1 text-lg font-semibold">{formatCurrency(status.averageDailyActual)}</p>
           </div>
           <div className="rounded-[var(--r-lg)] border border-white/60 bg-[var(--surface-raised)] p-3">
@@ -237,10 +237,10 @@ export function VariableBudgetStatusCard({ status }: VariableBudgetStatusCardPro
 
       <div className="mt-4 flex items-center justify-between gap-3">
         <Link
-          href="/monthly-summary"
+          href="/monthly-summary#budget"
           className="ff-button-secondary"
         >
-          ניהול תקציב משתנות
+          ניהול התקציב
         </Link>
         {status.updatedAt && (
           <p className="text-xs text-[var(--text-3)]">

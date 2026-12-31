@@ -295,10 +295,9 @@ export default function CategoriesPage() {
 
   return (
     <div className="space-y-6">
-      <div className="ff-card ff-card-pad flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div className="ff-page-header">
         <div>
-          <p className="ff-eyebrow">Categories</p>
-          <h1 className="ff-title mt-2 text-2xl">קטגוריות</h1>
+          <h1>קטגוריות</h1>
           <p className="mt-1 text-[var(--text-2)]">
             ניהול קטגוריות ומילות מפתח לסיווג אוטומטי
           </p>

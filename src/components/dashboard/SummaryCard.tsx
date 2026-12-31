@@ -42,14 +42,14 @@ export function SummaryCard({ title, value, type, format = 'currency', trend }: 
   const tone = tones[type];
   const displayValue = format === 'number'
     ? new Intl.NumberFormat('he-IL', { maximumFractionDigits: 0 }).format(value)
-    : formatCurrency(Math.abs(value));
+    : formatCurrency(value);
 
   return (
     <div className="ff-card ff-card-pad">
       <div className="flex items-center justify-between">
         <div>
           <p className="ff-label">{title}</p>
-          <p className={`ff-number mt-2 text-2xl font-medium ${tone.value}`}>
+          <p className={`ff-number mt-2 text-2xl font-medium ${type === 'balance' && value < 0 ? tones.expense.value : tone.value}`}>
             {displayValue}
           </p>
           {trend !== undefined && (

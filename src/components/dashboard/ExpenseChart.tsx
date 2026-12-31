@@ -30,13 +30,13 @@ export function ExpenseChart({ data }: ExpenseChartProps) {
   return (
     <div className="ff-card ff-card-pad">
       <h3 className="ff-title mb-3 text-base sm:mb-4 sm:text-lg">מגמת הוצאות והכנסות</h3>
-      <div className="h-[220px] sm:h-64" dir="ltr">
+      <div className="h-[200px] sm:h-56" dir="ltr">
         <ResponsiveContainer
           width="100%"
           height="100%"
           initialDimension={{ width: 800, height: 220 }}
         >
-          <AreaChart data={data} margin={{ top: 8, right: 0, left: -16, bottom: 0 }}>
+          <AreaChart data={data} margin={{ top: 8, right: 0, left: 0, bottom: 0 }}>
             <defs>
               <linearGradient id="colorIncome" x1="0" y1="0" x2="0" y2="1">
                 <stop offset="5%" stopColor="#8AA882" stopOpacity={0.34} />
@@ -47,18 +47,18 @@ export function ExpenseChart({ data }: ExpenseChartProps) {
                 <stop offset="95%" stopColor="#B07B6F" stopOpacity={0} />
               </linearGradient>
             </defs>
-            <CartesianGrid strokeDasharray="3 3" stroke="#EDE8DD" />
+            <CartesianGrid strokeDasharray="3 3" stroke="#E2EAF0" />
             <XAxis
               dataKey="monthHebrew"
               reversed={false}
-              tick={{ fontSize: 11, fill: '#6B6760' }}
+              tick={{ fontSize: 11, fill: '#556779' }}
               tickLine={false}
               axisLine={false}
               minTickGap={12}
             />
             <YAxis
               tickFormatter={(value) => `${(value / 1000).toFixed(0)}K`}
-              tick={{ fontSize: 11, fill: '#6B6760' }}
+              tick={{ fontSize: 11, fill: '#556779' }}
               tickLine={false}
               axisLine={false}
               width={36}
@@ -70,26 +70,30 @@ export function ExpenseChart({ data }: ExpenseChartProps) {
               ]}
               labelFormatter={(label) => String(label)}
               contentStyle={{
-                backgroundColor: '#FBF8F2',
-                border: '1px solid #D4CBB7',
+                backgroundColor: '#FFFFFF',
+                border: '1px solid #D6E0E6',
                 borderRadius: '12px',
                 direction: 'rtl'
               }}
             />
             <Area
-              type="monotone"
+              isAnimationActive={false}
+              type="linear"
               dataKey="income"
-              stroke="#7A9B72"
-              strokeWidth={2}
+              stroke="#138B79"
+              strokeWidth={2.5}
+              dot={data.length === 1 ? { r: 4 } : false}
               fillOpacity={1}
               fill="url(#colorIncome)"
               name="income"
             />
             <Area
-              type="monotone"
+              isAnimationActive={false}
+              type="linear"
               dataKey="expense"
-              stroke="#9F6B5F"
-              strokeWidth={2}
+              stroke="#DA704B"
+              strokeWidth={2.5}
+              dot={data.length === 1 ? { r: 4 } : false}
               fillOpacity={1}
               fill="url(#colorExpense)"
               name="expense"
@@ -103,7 +107,7 @@ export function ExpenseChart({ data }: ExpenseChartProps) {
           <span className="text-xs text-[var(--text-2)] sm:text-sm">הכנסות</span>
         </div>
         <div className="flex items-center gap-2">
-          <div className="h-3 w-3 rounded-full bg-[var(--crit-dot)]" />
+          <div className="h-3 w-3 rounded-full bg-[#da704b]" />
           <span className="text-xs text-[var(--text-2)] sm:text-sm">הוצאות</span>
         </div>
       </div>

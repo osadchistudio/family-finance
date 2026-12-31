@@ -32,7 +32,7 @@ export function MonthCard({ data, onClick }: MonthCardProps) {
     <button
       onClick={() => onClick(data.monthKey)}
       className={`w-full text-right bg-white rounded-xl shadow-sm p-5 transition-all hover:shadow-md hover:scale-[1.02] cursor-pointer ${
-        data.isCurrentPeriod ? 'ring-2 ring-blue-500 border-blue-200' : 'border border-gray-100'
+        data.isCurrentPeriod ? 'ring-2 ring-[var(--brand)]' : 'border border-gray-100'
       }`}
     >
       {/* Header */}
@@ -42,8 +42,8 @@ export function MonthCard({ data, onClick }: MonthCardProps) {
           <p className="text-sm text-gray-500">{data.subLabel}</p>
         </div>
         {data.isCurrentPeriod && (
-          <span className="px-2 py-1 text-xs font-medium text-blue-700 bg-blue-50 rounded-full">
-            חודש נוכחי
+          <span className="px-2 py-1 text-xs font-medium text-[var(--brand-dark)] bg-[var(--live-bg)] rounded-full">
+            תקופה נוכחית
           </span>
         )}
       </div>
@@ -55,8 +55,8 @@ export function MonthCard({ data, onClick }: MonthCardProps) {
             <TrendingUp className="h-4 w-4 text-green-500" />
             <span className="text-sm text-gray-600">הכנסות</span>
           </div>
-          <span className="text-sm font-semibold text-green-600">
-            {formatCurrency(data.income)}
+          <span className="text-sm font-semibold text-[var(--live-fg)]">
+            {data.transactionCount ? formatCurrency(data.income) : '—'}
           </span>
         </div>
         <div className="flex items-center justify-between">
@@ -64,24 +64,24 @@ export function MonthCard({ data, onClick }: MonthCardProps) {
             <TrendingDown className="h-4 w-4 text-red-500" />
             <span className="text-sm text-gray-600">הוצאות</span>
           </div>
-          <span className="text-sm font-semibold text-red-600">
-            {formatCurrency(data.expense)}
+          <span className="text-sm font-semibold text-[var(--crit-fg)]">
+            {data.transactionCount ? formatCurrency(data.expense) : '—'}
           </span>
         </div>
       </div>
 
       {/* Balance */}
-      <div className="border-t pt-3 mb-3">
+      <div className="border-t border-[var(--border-subtle)] pt-3 mb-3">
         <div className="flex items-center justify-between">
-          <span className="text-sm font-medium text-gray-700">יתרה</span>
-          <span className={`text-base font-bold ${data.balance >= 0 ? 'text-green-600' : 'text-red-600'}`}>
-            {data.balance >= 0 ? '+' : ''}{formatCurrency(data.balance)}
+          <span className="text-sm font-medium text-gray-700">מאזן</span>
+          <span className={`text-base font-bold ${data.balance >= 0 ? 'text-[var(--live-fg)]' : 'text-[var(--crit-fg)]'}`}>
+            {data.transactionCount ? formatCurrency(data.balance) : '—'}
           </span>
         </div>
       </div>
 
       {/* Transaction count */}
-      <div className="flex items-center gap-1.5 text-gray-400 mb-3">
+      <div className="flex items-center gap-1.5 text-[var(--text-3)] mb-3">
         <Receipt className="h-3.5 w-3.5" />
         <span className="text-xs">{data.transactionCount} תנועות</span>
       </div>

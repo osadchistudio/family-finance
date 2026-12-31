@@ -1,5 +1,6 @@
 'use client';
 
+import { ResetData } from '@/components/ResetData';
 import { useState, useEffect } from 'react';
 import { Key, Eye, EyeOff, Save, CheckCircle, AlertCircle, Loader2, BellRing, Send } from 'lucide-react';
 import { useRouter } from 'next/navigation';
@@ -227,14 +228,98 @@ export default function SettingsPage() {
   };
 
   return (
-    <div className="space-y-6">
-      <div className="ff-card ff-card-pad">
-        <p className="ff-eyebrow">Settings</p>
-        <h1 className="ff-title mt-2 text-2xl">הגדרות</h1>
-        <p className="mt-1 text-[var(--text-2)]">ניהול הגדרות המערכת</p>
+    <div className="mx-auto max-w-3xl space-y-5">
+      <div className="ff-page-header">
+        <div>
+          <h1>הגדרות</h1>
+          <p className="mt-1 text-[var(--text-2)]">מחזור חודשי, חיבורים ותזכורות</p>
+        </div>
       </div>
 
-      <div className="ff-card max-w-2xl p-6">
+      <div className="ff-card ff-card-pad">
+        <div className="flex items-center gap-3 mb-6">
+          <div className="ff-icon-shell ff-icon-pub h-12 w-12 text-xl">
+            <span className="text-xl">📅</span>
+          </div>
+          <div>
+            <h2 className="ff-title text-lg">תקופת החישוב</h2>
+            <p className="text-sm text-[var(--text-2)]">
+              הבחירה קובעת את תקופת הסיכום והתקציב. במסך הייבוא מוצגים חודשים קלנדריים.
+            </p>
+          </div>
+        </div>
+
+        {isLoadingPeriodMode ? (
+          <div className="flex items-center justify-center py-8">
+            <Loader2 className="h-6 w-6 animate-spin text-[var(--text-3)]" />
+          </div>
+        ) : (
+          <div className="space-y-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <button
+                type="button"
+                onClick={() => setPeriodMode('calendar')}
+                className={`rounded-[var(--r-lg)] border px-4 py-3 text-right transition-colors ${
+                  periodMode === 'calendar'
+                    ? 'border-[var(--brand)] bg-[var(--surface-sunken)] text-[var(--text-1)]'
+                    : 'border-[var(--border-default)] text-[var(--text-2)] hover:bg-[var(--surface-sunken)]'
+                }`}
+              >
+                <p className="font-medium">חודש קלנדרי</p>
+                <p className="mt-1 text-xs text-[var(--text-3)]">מהיום הראשון עד היום האחרון בחודש</p>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setPeriodMode('billing')}
+                className={`rounded-[var(--r-lg)] border px-4 py-3 text-right transition-colors ${
+                  periodMode === 'billing'
+                    ? 'border-[var(--brand)] bg-[var(--surface-sunken)] text-[var(--text-1)]'
+                    : 'border-[var(--border-default)] text-[var(--text-2)] hover:bg-[var(--surface-sunken)]'
+                }`}
+              >
+                <p className="font-medium">מחזור חיוב</p>
+                <p className="mt-1 text-xs text-[var(--text-3)]">מה־10 עד ה־9 בחודש הבא</p>
+              </button>
+            </div>
+
+            {periodModeMessage && (
+              <div className={`flex items-center gap-2 rounded-[var(--r-md)] p-3 ${
+                periodModeMessage.type === 'success' ? 'bg-[var(--live-bg)] text-[var(--live-fg)]' : 'bg-[var(--crit-bg)] text-[var(--crit-fg)]'
+              }`}>
+                {periodModeMessage.type === 'success' ? (
+                  <CheckCircle className="h-5 w-5" />
+                ) : (
+                  <AlertCircle className="h-5 w-5" />
+                )}
+                <span className="text-sm">{periodModeMessage.text}</span>
+              </div>
+            )}
+
+            <button
+              onClick={handleSavePeriodMode}
+              disabled={isSavingPeriodMode}
+              className={`
+                w-full flex items-center justify-center gap-2 px-4 py-3 rounded-lg font-medium
+                transition-colors
+                ${isSavingPeriodMode
+                  ? 'bg-[var(--surface-sunken)] text-[var(--text-3)] cursor-not-allowed'
+                  : 'bg-[var(--brand)] text-[var(--surface-raised)] hover:bg-[var(--brand-dark)]'
+                }
+              `}
+            >
+              {isSavingPeriodMode ? (
+                <Loader2 className="h-5 w-5 animate-spin" />
+              ) : (
+                <Save className="h-5 w-5" />
+              )}
+              שמור סוג תקופה
+            </button>
+          </div>
+        )}
+      </div>
+
+      <div className="ff-card ff-card-pad">
         <div className="flex items-center gap-3 mb-6">
           <div className="ff-icon-shell ff-icon-pub h-12 w-12">
             <Key className="h-6 w-6" />
@@ -344,90 +429,7 @@ export default function SettingsPage() {
         </div>
       </div>
 
-      <div className="ff-card max-w-2xl p-6">
-        <div className="flex items-center gap-3 mb-6">
-          <div className="ff-icon-shell ff-icon-pub h-12 w-12 text-xl">
-            <span className="text-xl">📅</span>
-          </div>
-          <div>
-            <h2 className="ff-title text-lg">סוג תקופה חודשי</h2>
-            <p className="text-sm text-[var(--text-2)]">
-              בחירה זו משפיעה על כל המסכים שמחשבים נתונים חודשיים
-            </p>
-          </div>
-        </div>
-
-        {isLoadingPeriodMode ? (
-          <div className="flex items-center justify-center py-8">
-            <Loader2 className="h-6 w-6 animate-spin text-[var(--text-3)]" />
-          </div>
-        ) : (
-          <div className="space-y-4">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <button
-                type="button"
-                onClick={() => setPeriodMode('calendar')}
-                className={`rounded-[var(--r-lg)] border px-4 py-3 text-right transition-colors ${
-                  periodMode === 'calendar'
-                    ? 'border-[var(--brand)] bg-[var(--surface-sunken)] text-[var(--text-1)]'
-                    : 'border-[var(--border-default)] text-[var(--text-2)] hover:bg-[var(--surface-sunken)]'
-                }`}
-              >
-                <p className="font-medium">חודש קלנדרי (1-1)</p>
-                <p className="mt-1 text-xs text-[var(--text-3)]">חישוב לפי תחילת/סוף חודש רגיל</p>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setPeriodMode('billing')}
-                className={`rounded-[var(--r-lg)] border px-4 py-3 text-right transition-colors ${
-                  periodMode === 'billing'
-                    ? 'border-[var(--brand)] bg-[var(--surface-sunken)] text-[var(--text-1)]'
-                    : 'border-[var(--border-default)] text-[var(--text-2)] hover:bg-[var(--surface-sunken)]'
-                }`}
-              >
-                <p className="font-medium">מחזור חיוב (10-10)</p>
-                <p className="mt-1 text-xs text-[var(--text-3)]">חישוב מ-10 עד 9 בחודש הבא</p>
-              </button>
-            </div>
-
-            {periodModeMessage && (
-              <div className={`flex items-center gap-2 rounded-[var(--r-md)] p-3 ${
-                periodModeMessage.type === 'success' ? 'bg-[var(--live-bg)] text-[var(--live-fg)]' : 'bg-[var(--crit-bg)] text-[var(--crit-fg)]'
-              }`}>
-                {periodModeMessage.type === 'success' ? (
-                  <CheckCircle className="h-5 w-5" />
-                ) : (
-                  <AlertCircle className="h-5 w-5" />
-                )}
-                <span className="text-sm">{periodModeMessage.text}</span>
-              </div>
-            )}
-
-            <button
-              onClick={handleSavePeriodMode}
-              disabled={isSavingPeriodMode}
-              className={`
-                w-full flex items-center justify-center gap-2 px-4 py-3 rounded-lg font-medium
-                transition-colors
-                ${isSavingPeriodMode
-                  ? 'bg-[var(--surface-sunken)] text-[var(--text-3)] cursor-not-allowed'
-                  : 'bg-[var(--brand)] text-[var(--surface-raised)] hover:bg-[var(--brand-dark)]'
-                }
-              `}
-            >
-              {isSavingPeriodMode ? (
-                <Loader2 className="h-5 w-5 animate-spin" />
-              ) : (
-                <Save className="h-5 w-5" />
-              )}
-              שמור סוג תקופה
-            </button>
-          </div>
-        )}
-      </div>
-
-      <div className="ff-card max-w-2xl p-6">
+      <div className="ff-card ff-card-pad">
         <div className="flex items-center gap-3 mb-6">
           <div className="ff-icon-shell ff-icon-pub h-12 w-12">
             <BellRing className="h-6 w-6" />
@@ -505,7 +507,7 @@ export default function SettingsPage() {
                 />
                 <div>
                   <p className="text-sm font-medium text-[var(--text-1)]">לא הייתה העלאה ב-7 הימים האחרונים</p>
-                  <p className="text-xs text-[var(--text-3)]">מונע מצב שבו הדאטה לחודש הנוכחי נשאר ישן</p>
+                  <p className="text-xs text-[var(--text-3)]">תזכורת לעדכון התנועות של החודש הנוכחי</p>
                 </div>
               </label>
 
@@ -604,6 +606,7 @@ export default function SettingsPage() {
           </div>
         )}
       </div>
+      <ResetData />
     </div>
   );
 }

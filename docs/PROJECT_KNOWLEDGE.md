@@ -1,6 +1,6 @@
 # Family Finance - Project Knowledge
 
-Last updated: 2026-12-30
+Last updated: 2026-12-31
 
 ## Scope (Canonical)
 This document is **only** for the `family-finance` web application
@@ -1687,3 +1687,47 @@ candidate could not be reached from the containerized reverse proxy. Publish
 the web listener on loopback and the validated private proxy bridge. Require
 the proxy to reach the candidate before switching, then verify public HTTPS.
 The database has no network interface or published port.
+
+## 2026-12-31 · Navigation, account activity and statement import
+
+- The Hebrew dashboard now leads with the current period balance and separates historical averages. Signed amounts, empty states and source availability help distinguish recorded activity from full statement coverage.
+- Updated shared navigation, typography, keyboard focus and mobile controls across the app. The transaction list accepts account and month links from the new 12-calendar-month activity view. The monthly summary shows periods before the planner. Searching for a category keeps total budget utilization stable.
+- File selection now creates a browser-only queue. Users can remove files or cancel before submitting. Confirmed files run one at a time so overlapping statements within the queue see earlier results. The web endpoint rejects empty parses and commits file history, transaction inserts and corrections in one database transaction after resolving the account. The UI refreshes history and reports duplicates, skipped rows, errors and corrections separately.
+- Database reset now lives in a separate disclosure under Settings. The existing password requirement remains in place. The account view is based on non-excluded transactions, including manually entered activity. A blank month is not proof of a missing statement.
+- Runtime impact is a standard web rebuild and release. No migration, new packages, background login, hosting or backup changes. The local post-login assistant is managed separately and must confirm the selected source and file in the web UI.
+- The following files changed in this release.
+
+- `src/app/api/upload/route.ts`
+- `src/app/categories/page.tsx`
+- `src/app/globals.css`
+- `src/app/monthly-summary/page.tsx`
+- `src/app/page.tsx`
+- `src/app/recurring/page.tsx`
+- `src/app/settings/page.tsx`
+- `src/app/tips/page.tsx`
+- `src/app/transactions/page.tsx`
+- `src/app/upload/page.tsx`
+- `src/components/LayoutShell.tsx`
+- `src/components/ResetData.tsx`
+- `src/components/Sidebar.tsx`
+- `src/components/auth/LoginForm.tsx`
+- `src/components/dashboard/CategoryPieChart.tsx`
+- `src/components/dashboard/CurrentActionItemsCard.tsx`
+- `src/components/dashboard/CurrentPeriodStatusCard.tsx`
+- `src/components/dashboard/ExpenseChart.tsx`
+- `src/components/dashboard/RecentTransactions.tsx`
+- `src/components/dashboard/SmartNudgesCard.tsx`
+- `src/components/dashboard/SummaryCard.tsx`
+- `src/components/dashboard/VariableBudgetStatusCard.tsx`
+- `src/components/monthly-summary/MonthCard.tsx`
+- `src/components/monthly-summary/MonthlySummaryView.tsx`
+- `src/components/monthly-summary/VariableBudgetPlanner.tsx`
+- `src/components/transactions/TransactionList.tsx`
+- `src/components/ui/ScrollToTopButton.tsx`
+- `src/components/upload/AccountActivity.tsx`
+- `src/components/upload/FileUploadZone.tsx`
+- `src/components/upload/RecentUploadsList.tsx`
+- `src/lib/account-activity.ts`
+- `src/lib/period-utils.ts`
+- `tests/accountActivity.test.ts`
+- `docs/PROJECT_KNOWLEDGE.md`

@@ -30,7 +30,7 @@ export function LoginForm() {
         return;
       }
 
-      window.location.href = '/';
+      window.location.replace(window.location.origin);
     } catch {
       setError('שגיאת רשת, נסה שוב');
     } finally {
@@ -43,17 +43,19 @@ export function LoginForm() {
       <div className="mb-6 text-center">
         <p className="ff-eyebrow">Family Finance</p>
         <h1 className="ff-title mt-2 text-2xl">כניסה למערכת</h1>
-        <p className="mt-1 text-sm text-[var(--text-2)]">הזן שם משתמש וסיסמה</p>
+        <p className="mt-1 text-sm text-[var(--text-2)]">כניסה באמצעות כתובת הדוא״ל והסיסמה</p>
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
-          <label className="mb-1 block text-sm font-medium text-[var(--text-2)]">
-            שם משתמש
+          <label htmlFor="email" className="mb-1 block text-sm font-medium text-[var(--text-2)]">
+            דוא״ל
           </label>
           <div className="relative">
             <Mail className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--text-3)]" />
             <input
+              id="email"
+              dir="ltr"
               type="email"
               value={username}
               onChange={(e) => setUsername(e.target.value)}
@@ -66,12 +68,14 @@ export function LoginForm() {
         </div>
 
         <div>
-          <label className="mb-1 block text-sm font-medium text-[var(--text-2)]">
+          <label htmlFor="password" className="mb-1 block text-sm font-medium text-[var(--text-2)]">
             סיסמה
           </label>
           <div className="relative">
             <Lock className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--text-3)]" />
             <input
+              id="password"
+              dir="ltr"
               type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
@@ -94,7 +98,7 @@ export function LoginForm() {
         </label>
 
         {error && (
-          <div className="rounded-[var(--r-md)] border border-[var(--crit-bg)] bg-[var(--crit-bg)] px-3 py-2 text-sm text-[var(--crit-fg)]">
+          <div role="alert" className="rounded-[var(--r-md)] border border-[var(--crit-bg)] bg-[var(--crit-bg)] px-3 py-2 text-sm text-[var(--crit-fg)]">
             {error}
           </div>
         )}

@@ -149,8 +149,9 @@ export function VariableBudgetPlanner({
     [draftItems]
   );
   const actualTotal = useMemo(
-    () => rows.reduce((sum, row) => sum + (row.planned > 0 ? row.actual : 0), 0),
-    [rows]
+    () => Object.entries(draftItems).reduce((sum, [id, planned]) =>
+      sum + (Number(planned) > 0 ? Number(selectedPeriodBreakdown[id] ?? 0) : 0), 0),
+    [draftItems, selectedPeriodBreakdown]
   );
   const remainingTotal = plannedTotal - actualTotal;
   const utilization = plannedTotal > 0 ? (actualTotal / plannedTotal) * 100 : 0;
@@ -258,25 +259,25 @@ export function VariableBudgetPlanner({
         )}
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
+      <div className="grid grid-cols-2 xl:grid-cols-4 gap-3">
         <div className="rounded-lg border border-gray-100 p-3">
           <p className="text-xs text-gray-500">תקציב משתנות</p>
           <p className="text-lg font-bold text-gray-900 mt-1">{formatCurrency(plannedTotal)}</p>
         </div>
         <div className="rounded-lg border border-gray-100 p-3">
-          <p className="text-xs text-gray-500">בוצע בפועל</p>
-          <p className="text-lg font-bold text-red-600 mt-1">{formatCurrency(actualTotal)}</p>
+          <p className="text-xs text-gray-500">הוצאות בקטגוריות שתוקצבו</p>
+          <p className="text-lg font-bold text-red-600 mt-1">{plannedTotal > 0 ? formatCurrency(actualTotal) : '—'}</p>
         </div>
         <div className="rounded-lg border border-gray-100 p-3">
           <p className="text-xs text-gray-500">נותר לתקופה</p>
           <p className={`text-lg font-bold mt-1 ${remainingTotal >= 0 ? 'text-green-600' : 'text-red-600'}`}>
-            {remainingTotal >= 0 ? '' : '-'}{formatCurrency(Math.abs(remainingTotal))}
+            {plannedTotal > 0 ? formatCurrency(remainingTotal) : '—'}
           </p>
         </div>
         <div className="rounded-lg border border-gray-100 p-3">
           <p className="text-xs text-gray-500">ניצול תקציב</p>
           <p className={`text-lg font-bold mt-1 ${utilization > 100 ? 'text-red-600' : 'text-gray-900'}`}>
-            {utilization.toFixed(0)}%
+            {plannedTotal > 0 ? `${utilization.toFixed(0)}%` : '—'}
           </p>
         </div>
       </div>

@@ -38,7 +38,7 @@ export async function POST(request: NextRequest) {
     // Parse file (now async to support PDF)
     const parseResult = await fileParserService.parseFile(buffer, file.name, institution);
 
-    if (parseResult.errors.length > 0 && parseResult.transactions.length === 0) {
+    if (parseResult.transactions.length === 0) {
       return NextResponse.json(
         { error: 'Failed to parse file', details: parseResult.errors },
         { status: 400 }
@@ -49,18 +49,6 @@ export async function POST(request: NextRequest) {
       institution: parseResult.institution,
       cardNumber: parseResult.cardNumber,
       accountNameOverride: accountName,
-    });
-
-    // Create file upload record
-    const fileUpload = await prisma.fileUpload.create({
-      data: {
-        accountId: account.id,
-        filename: file.name,
-        originalName: file.name,
-        rowCount: parseResult.rowCount,
-        status: 'COMPLETED',
-        source: 'WEB',
-      }
     });
 
     // Get existing transactions for duplicate check (batch query)
@@ -100,7 +88,7 @@ export async function POST(request: NextRequest) {
     const historicalCandidates = await keywordCategorizer.loadHistoricalCandidates();
 
     // Filter out duplicates and prepare batch data
-    const transactionsToCreate = [];
+    const transactionsToCreate: Prisma.TransactionCreateManyInput[] = [];
     const existingTransactionsToFix = new Map<string, Prisma.TransactionUncheckedUpdateInput>();
     let duplicates = 0;
     let correctedExisting = 0;
@@ -224,7 +212,6 @@ export async function POST(request: NextRequest) {
 
       transactionsToCreate.push({
         accountId: account.id,
-        fileUploadId: fileUpload.id,
         date: tx.date,
         valueDate: tx.valueDate,
         amount: tx.amount,
@@ -237,22 +224,28 @@ export async function POST(request: NextRequest) {
       });
     }
 
-    // Batch insert all transactions at once
-    if (transactionsToCreate.length > 0) {
-      await prisma.transaction.createMany({
-        data: transactionsToCreate
+    // A completed history entry must correspond to committed transaction changes.
+    const fileUpload = await prisma.$transaction(async (db) => {
+      const upload = await db.fileUpload.create({
+        data: {
+          accountId: account.id,
+          filename: file.name,
+          originalName: file.name,
+          rowCount: parseResult.rowCount,
+          status: 'COMPLETED',
+          source: 'WEB',
+        },
       });
-    }
-
-    // Apply in-place fixes for existing records with wrong sign
-    if (existingTransactionsToFix.size > 0) {
-      for (const [id, data] of existingTransactionsToFix) {
-        await prisma.transaction.update({
-          where: { id },
-          data,
+      if (transactionsToCreate.length > 0) {
+        await db.transaction.createMany({
+          data: transactionsToCreate.map(row => ({ ...row, fileUploadId: upload.id })),
         });
       }
-    }
+      for (const [id, data] of existingTransactionsToFix) {
+        await db.transaction.update({ where: { id }, data });
+      }
+      return upload;
+    }, { timeout: 30000 });
 
     const imported = transactionsToCreate.length;
 

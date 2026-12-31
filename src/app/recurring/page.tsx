@@ -110,12 +110,13 @@ export default async function RecurringPage() {
 
   return (
     <div className="space-y-6">
-      <div className="ff-card ff-card-pad">
-        <p className="ff-eyebrow">Recurring</p>
-        <h1 className="ff-title mt-2 text-2xl">הוצאות קבועות</h1>
-        <p className="mt-1 text-[var(--text-2)]">
-          {transactions.length} תנועות שסומנו כקבועות בהיסטוריה · חישוב בסיס הכנסה לפי 12 {periodMode === 'billing' ? 'מחזורים' : 'חודשים'} אחרונים
-        </p>
+      <div className="ff-page-header">
+        <div>
+          <h1>הוצאות קבועות</h1>
+          <p className="mt-1 text-[var(--text-2)]">
+            תנועות שסומנו כקבועות · {transactions.length} · ממוצע הכנסה לפי 12 {periodMode === 'billing' ? 'מחזורים' : 'חודשים'} אחרונים
+          </p>
+        </div>
       </div>
 
       <RecurringExpensesList

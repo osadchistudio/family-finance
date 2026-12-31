@@ -68,7 +68,7 @@ export function RecentTransactions({ transactions }: RecentTransactionsProps) {
                   <span className="h-8 w-8 rounded-[var(--r-md)] bg-[var(--surface-sunken)]" />
                 )}
                 <div>
-                  <p className="max-w-[200px] truncate text-sm font-medium text-[var(--text-1)]">
+                  <p className="max-w-[37vw] sm:max-w-[200px] truncate text-sm font-medium text-[var(--text-1)]">
                     {tx.description}
                   </p>
                   <p className="text-xs text-[var(--text-3)]">
@@ -78,11 +78,11 @@ export function RecentTransactions({ transactions }: RecentTransactionsProps) {
                 </div>
               </div>
               <span
-                className={`ff-number text-sm font-semibold ${
+                className={`ff-number shrink-0 text-sm font-semibold ${
                   isExpense ? 'text-[var(--crit-fg)]' : 'text-[var(--live-fg)]'
                 }`}
               >
-                {isExpense ? '' : '+'}{formatCurrency(Math.abs(amount))}
+                {isExpense ? '' : '+'}{formatCurrency(amount)}
               </span>
             </div>
           );

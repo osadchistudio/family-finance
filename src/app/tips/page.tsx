@@ -130,12 +130,13 @@ export default async function TipsPage() {
 
   return (
     <div className="space-y-6">
-      <div className="ff-card ff-card-pad">
-        <p className="ff-eyebrow">Tips</p>
-        <h1 className="ff-title mt-2 text-2xl">טיפים לחיסכון</h1>
-        <p className="mt-1 text-[var(--text-2)]">
-          המלצות מותאמות אישית בהתאם לדפוסי ההוצאות שלך ({periodMode === 'billing' ? 'מחזור 10-10' : 'חודש קלנדרי'})
-        </p>
+      <div className="ff-page-header">
+        <div>
+          <h1>טיפים לחיסכון</h1>
+          <p className="mt-1 text-[var(--text-2)]">
+            הצעות לחיסכון לפי דפוסי ההוצאות ({periodMode === 'billing' ? 'מחזור חיוב' : 'חודש קלנדרי'})
+          </p>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

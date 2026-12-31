@@ -1,7 +1,8 @@
 import Link from 'next/link';
 import { requirePageSession } from '@/lib/access';
 import { prisma } from '@/lib/prisma';
-import { SummaryCard } from '@/components/dashboard/SummaryCard';
+import { Upload, ChevronLeft } from 'lucide-react';
+import { formatCurrency } from '@/lib/formatters';
 import { ExpenseChart } from '@/components/dashboard/ExpenseChart';
 import { CategoryPieChart } from '@/components/dashboard/CategoryPieChart';
 import {
@@ -39,7 +40,6 @@ interface DashboardAnalytics {
   averageMonthlyIncome: number;
   averageMonthlyExpense: number;
   averageMonthlyBalance: number;
-  averageMonthlySavings: number;
   periodsUsedForAverageCount: number;
   incompletePeriodsWithDataCount: number;
   periodLabel: string;
@@ -75,7 +75,6 @@ function buildFallbackAnalytics(periodMode: PeriodMode): DashboardAnalytics {
     averageMonthlyIncome: 0,
     averageMonthlyExpense: 0,
     averageMonthlyBalance: 0,
-    averageMonthlySavings: 0,
     periodsUsedForAverageCount: 0,
     incompletePeriodsWithDataCount: 0,
     periodLabel: buildPeriodLabels(periodMode).short,
@@ -248,7 +247,6 @@ async function getAnalyticsData(periodMode: PeriodMode): Promise<DashboardAnalyt
     averageMonthlyIncome,
     averageMonthlyExpense,
     averageMonthlyBalance,
-    averageMonthlySavings: Math.max(0, averageMonthlyBalance),
     periodsUsedForAverageCount: periodsUsedForAverage.length,
     incompletePeriodsWithDataCount: Math.max(0, periodKeysWithData.length - completePeriodKeys.length),
     periodLabel: buildPeriodLabels(periodMode).short,
@@ -679,69 +677,64 @@ export default async function HomePage() {
   const currentActionItems = await getCurrentActionItems(periodMode, currentPeriodStatus, budgetStatus);
   const smartNudges = await getSmartNudgesStatus(periodMode, currentPeriodStatus, budgetStatus);
 
+  const averageCount = analytics.periodsUsedForAverageCount;
+  const averageMetrics = [
+    { label: 'הכנסות', value: analytics.averageMonthlyIncome, color: 'var(--live-dot)' },
+    { label: 'הוצאות', value: analytics.averageMonthlyExpense, color: '#da704b' },
+    { label: 'מאזן', value: analytics.averageMonthlyBalance, color: 'var(--pub-dot)' },
+  ];
+
   return (
     <div className="space-y-5 sm:space-y-6">
-      <div className="ff-card ff-card-pad flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+      <div className="ff-page-header ff-home-header">
         <div>
-          <p className="ff-eyebrow">Dashboard</p>
-          <h1 className="ff-title mt-2 text-3xl">לוח בקרה</h1>
+          <h1>לוח בקרה</h1>
+          <p>לפי התנועות שנקלטו במערכת</p>
         </div>
-        <div className="text-sm text-[var(--text-2)] sm:text-left">
-          <p className="ff-number text-base font-semibold">{dayjs().format('DD/MM/YYYY')}</p>
-          <p>
-            ממוצע לפי {analytics.periodsUsedForAverageCount} {periodMode === 'billing' ? 'מחזורים' : 'חודשים'} ({analytics.periodLabel})
-            {analytics.incompletePeriodsWithDataCount > 0 && ` · ${analytics.incompletePeriodsWithDataCount} תקופות חלקיות לא נכללו`}
-          </p>
-        </div>
-      </div>
-
-      {/* Summary Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-        <SummaryCard
-          title="ממוצע הכנסות חודשי"
-          value={analytics.averageMonthlyIncome}
-          type="income"
-        />
-        <SummaryCard
-          title="ממוצע הוצאות חודשי"
-          value={analytics.averageMonthlyExpense}
-          type="expense"
-        />
-        <div className="hidden sm:block">
-          <SummaryCard
-            title="ממוצע יתרה חודשית"
-            value={analytics.averageMonthlyBalance}
-            type="balance"
-          />
-        </div>
-        <div className="hidden sm:block">
-          <SummaryCard
-            title="ממוצע חיסכון חודשי"
-            value={analytics.averageMonthlySavings}
-            type="savings"
-          />
-        </div>
+        <Link href="/upload" className="ff-button-primary"><Upload size={17} /> ייבוא דוחות</Link>
       </div>
 
       <CurrentPeriodStatusCard status={currentPeriodStatus} />
 
-      <SmartNudgesCard status={smartNudges} />
-
-      <CurrentActionItemsCard status={currentActionItems} />
-
-      <VariableBudgetStatusCard status={budgetStatus} />
-
-      {/* Charts */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
+      <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1.8fr)_minmax(280px,1fr)]">
         <ExpenseChart data={analytics.monthlyTrends} />
-        <CategoryPieChart
-          data={analytics.categoryBreakdown}
-          averageIncome={analytics.averageMonthlyIncome}
-        />
+        <section className="ff-card ff-card-pad flex flex-col">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="ff-title text-lg">ממוצע {periodMode === 'billing' ? 'למחזור חיוב' : 'חודשי'}</h2>
+            <Link href="/monthly-summary" className="inline-flex items-center gap-1 text-sm font-medium text-[var(--brand)] hover:underline">
+              לפירוט <ChevronLeft size={16} />
+            </Link>
+          </div>
+          {averageCount > 0 ? (
+            <>
+              <p className="mt-1 text-sm text-[var(--text-2)]">לפי {averageCount} תקופות עם פעילות במקורות הצפויים</p>
+              <dl className="my-3 flex flex-1 flex-col justify-center divide-y divide-[var(--border-subtle)]">
+                {averageMetrics.map(({ label, value, color }) => (
+                  <div className="flex flex-wrap items-center justify-between gap-2 py-4" key={label}>
+                    <dt className="flex items-center gap-2 text-[var(--text-2)]">
+                      <span className="size-2.5 rounded-full" style={{ backgroundColor: color }} />{label}
+                    </dt>
+                    <dd className="ff-number text-xl font-semibold">{formatCurrency(value)}</dd>
+                  </div>
+                ))}
+              </dl>
+              {analytics.incompletePeriodsWithDataCount > 0 && (
+                <p className="text-sm text-[var(--text-2)]">תקופות חלקיות שלא נכללו · {analytics.incompletePeriodsWithDataCount}</p>
+              )}
+            </>
+          ) : <p className="mt-4 text-sm text-[var(--text-2)]">עדיין אין מספיק נתונים לחישוב ממוצע.</p>}
+        </section>
       </div>
 
-      {/* Recent Transactions */}
-      <RecentTransactions transactions={recentTransactions} />
+      <div className="grid items-start gap-5 xl:grid-cols-2">
+        <CurrentActionItemsCard status={currentActionItems} />
+        <VariableBudgetStatusCard status={budgetStatus} />
+      </div>
+      <SmartNudgesCard status={smartNudges} />
+      <div className="grid items-start gap-5 xl:grid-cols-2">
+        <CategoryPieChart data={analytics.categoryBreakdown} averageIncome={analytics.averageMonthlyIncome} />
+        <RecentTransactions transactions={recentTransactions} />
+      </div>
     </div>
   );
 }

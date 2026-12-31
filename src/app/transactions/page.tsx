@@ -9,6 +9,8 @@ export const dynamic = 'force-dynamic';
 interface TransactionsPageProps {
   searchParams?: Promise<{
     categoryId?: string | string[];
+    accountId?: string;
+    month?: string;
   }>;
 }
 
@@ -93,19 +95,25 @@ export default async function TransactionsPage({ searchParams }: TransactionsPag
     getRecurringSuggestionSnoozes(),
   ]);
 
+  const initialAccountId = accounts.find(account => account.id === resolvedSearchParams?.accountId)?.id;
+  const rawMonth = resolvedSearchParams?.month;
+  const initialMonth = typeof rawMonth === 'string' && /^\d{4}-(0[1-9]|1[0-2])$/.test(rawMonth) ? rawMonth : undefined;
+
   return (
-    <div className="space-y-6">
-      <div className="ff-card ff-card-pad flex items-center justify-between">
+    <div className="space-y-5">
+      <div className="ff-page-header">
         <div>
-          <p className="ff-eyebrow">Transactions</p>
-          <h1 className="ff-title mt-2 text-2xl">תנועות</h1>
+          <h1>תנועות</h1>
           <p className="mt-1 text-[var(--text-2)]">
-            {transactions.length} תנועות
+            {transactions.length.toLocaleString('he-IL')} תנועות בכל החשבונות
           </p>
         </div>
       </div>
 
       <TransactionList
+        key={JSON.stringify([initialMonth, initialAccountId, initialCategoryId])}
+        initialMonth={initialMonth}
+        initialAccountId={initialAccountId}
         transactions={transactions}
         categories={categories}
         accounts={accounts}

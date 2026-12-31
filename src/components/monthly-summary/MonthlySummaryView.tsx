@@ -7,7 +7,8 @@ import { SummaryCard } from '@/components/dashboard/SummaryCard';
 import { ExpenseChart } from '@/components/dashboard/ExpenseChart';
 import { CategoryExpenseTrendChart } from './CategoryExpenseTrendChart';
 import { VariableBudgetPlanner } from './VariableBudgetPlanner';
-import { PeriodMode, buildPeriodLabels } from '@/lib/period-utils';
+import Link from 'next/link';
+import { PeriodMode } from '@/lib/period-utils';
 
 interface CategoryBreakdownItem {
   id: string;
@@ -58,7 +59,6 @@ export function MonthlySummaryView({
 }: MonthlySummaryViewProps) {
   const [selectedMonth, setSelectedMonth] = useState<string | null>(null);
   const [selectedCategoryIds, setSelectedCategoryIds] = useState<string[]>([]);
-  const labels = buildPeriodLabels(periodMode);
   const monthsByNewest = useMemo(
     () => [...months].sort((a, b) => b.monthKey.localeCompare(a.monthKey)),
     [months]
@@ -69,7 +69,7 @@ export function MonthlySummaryView({
     () => monthsWithData.filter((month) => month.isDataComplete),
     [monthsWithData]
   );
-  const monthsUsedForAverages = completeMonthsWithData.length > 0 ? completeMonthsWithData : monthsWithData;
+  const monthsUsedForAverages = completeMonthsWithData;
   const incompleteMonthsWithData = monthsWithData.length - completeMonthsWithData.length;
   const avgIncome = useMemo(
     () =>
@@ -119,37 +119,25 @@ export function MonthlySummaryView({
 
   return (
     <div className="space-y-6">
-      <div className="text-sm text-gray-500">
-        מוצג לפי {labels.short}. ניתן לשנות ב״הגדרות״.
+      <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-[var(--text-2)]">
+        <p>תקופות בחישוב הממוצע · {monthsUsedForAverages.length}
+          {incompleteMonthsWithData > 0 && ` · תקופות חלקיות שלא נכללו ${incompleteMonthsWithData}`}
+        </p>
+        <div className="flex flex-wrap gap-3">
+          <Link href="/settings" className="ff-button-secondary">שינוי תקופה</Link>
+          <a className="ff-button-primary" href="#budget">תכנון תקציב</a>
+        </div>
       </div>
-      <div className="text-xs text-gray-500">
-        ממוצעים מחושבים לפי {monthsUsedForAverages.length} תקופות מלאות.
-        {incompleteMonthsWithData > 0 && ` ${incompleteMonthsWithData} תקופות עם נתונים חלקיים לא נכללו בממוצע.`}
-      </div>
-
-      <VariableBudgetPlanner
-        categories={expenseCategoryOptions}
-        periodOptions={budgetPeriodOptions}
-        initialPlansByPeriod={initialBudgetPlansByPeriod}
-        months={months}
-        categoryBreakdowns={categoryBreakdowns}
-      />
-
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <SummaryCard title="ממוצע הכנסות חודשי" value={avgIncome} type="income" />
-        <SummaryCard title="ממוצע הוצאות חודשי" value={avgExpense} type="expense" />
-        <SummaryCard title="ממוצע יתרה חודשי" value={avgBalance} type="balance" />
-      </div>
-
-      <ExpenseChart data={chartData} />
-      <CategoryExpenseTrendChart
-        months={months}
-        categoryBreakdowns={categoryBreakdowns}
-        selectedCategoryIds={selectedCategoryIds}
-        categoryOptions={categoryOptions}
-        onCategoryChange={setSelectedCategoryIds}
-      />
-
+      {monthsUsedForAverages.length > 0 && (
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <SummaryCard title="ממוצע הכנסות חודשי" value={avgIncome} type="income" />
+          <SummaryCard title="ממוצע הוצאות חודשי" value={avgExpense} type="expense" />
+          <SummaryCard title="מאזן חודשי ממוצע" value={avgBalance} type="balance" />
+        </div>
+      )}
+      {monthsUsedForAverages.length === 0 && (
+        <p className="ff-card ff-card-pad text-sm">אין מספיק תנועות מהמקורות הצפויים לחישוב ממוצע.</p>
+      )}
       <div>
         <h2 className="text-lg font-semibold text-gray-900 mb-4">
           {periodMode === 'billing' ? 'סיכום לפי מחזורי חיוב' : 'סיכום לפי חודשים'}
@@ -164,6 +152,26 @@ export function MonthlySummaryView({
           ))}
         </div>
       </div>
+
+      <section id="budget" aria-label="תכנון תקציב">
+        <VariableBudgetPlanner
+          categories={expenseCategoryOptions}
+          periodOptions={budgetPeriodOptions}
+          initialPlansByPeriod={initialBudgetPlansByPeriod}
+          months={months}
+          categoryBreakdowns={categoryBreakdowns}
+        />
+      </section>
+
+      <ExpenseChart data={chartData} />
+      <CategoryExpenseTrendChart
+        months={months}
+        categoryBreakdowns={categoryBreakdowns}
+        selectedCategoryIds={selectedCategoryIds}
+        categoryOptions={categoryOptions}
+        onCategoryChange={setSelectedCategoryIds}
+      />
+
     </div>
   );
 }

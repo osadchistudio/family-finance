@@ -43,7 +43,7 @@ const statusLabels: Record<UploadStatus, string> = {
 
 export function RecentUploadsList({ recentUploads }: RecentUploadsListProps) {
   const router = useRouter();
-  const [uploads, setUploads] = useState(recentUploads);
+  const uploads = recentUploads;
   const [uploadToDelete, setUploadToDelete] = useState<RecentUploadItem | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
 
@@ -65,7 +65,7 @@ export function RecentUploadsList({ recentUploads }: RecentUploadsListProps) {
   }, [uploadToDelete]);
 
   const handleDelete = async () => {
-    if (!uploadToDelete) return;
+    if (!uploadToDelete || isDeleting) return;
 
     setIsDeleting(true);
     try {
@@ -79,7 +79,6 @@ export function RecentUploadsList({ recentUploads }: RecentUploadsListProps) {
         throw new Error(result?.error || 'Failed to delete upload');
       }
 
-      setUploads((current) => current.filter((upload) => upload.id !== uploadToDelete.id));
       setUploadToDelete(null);
       router.refresh();
 
@@ -103,7 +102,7 @@ export function RecentUploadsList({ recentUploads }: RecentUploadsListProps) {
         <div>
           <h2 className="ff-title text-lg">העלאות אחרונות</h2>
           <p className="mt-1 text-sm text-[var(--text-2)]">
-            היסטוריית העלאות אחרונה כולל מקור ההעלאה
+            לכל קובץ מוצגות התנועות שעדיין משויכות אליו
           </p>
         </div>
         <span className="text-sm text-[var(--text-3)]">{uploads.length} רשומות</span>
@@ -123,7 +122,7 @@ export function RecentUploadsList({ recentUploads }: RecentUploadsListProps) {
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="break-all font-medium text-[var(--text-1)]">{upload.filename}</span>
+                    <span dir="auto" className="break-all font-medium text-[var(--text-1)]">{upload.filename}</span>
                     <span
                       className={`ff-pill ${sourceClasses[upload.source]}`}
                     >
@@ -132,7 +131,7 @@ export function RecentUploadsList({ recentUploads }: RecentUploadsListProps) {
                   </div>
                   <div className="mt-1 text-sm text-[var(--text-2)]">
                     {upload.accountName} | {upload.rowCount} שורות בקובץ | {upload.transactionCount}{' '}
-                    תנועות מקושרות | {new Date(upload.processedAt).toLocaleString('he-IL')}
+                    תנועות מקושרות | {new Date(upload.processedAt).toLocaleString('he-IL', { timeZone: 'Asia/Jerusalem', dateStyle: 'short', timeStyle: 'short' })}
                   </div>
                 </div>
                 <div className="text-sm text-[var(--text-2)]">
